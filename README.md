@@ -62,4 +62,8 @@ A clean-home run discovered 965 tests with six skips and no failures. The option
 
 Credits: Orchid + Prism project contributors. The UI examples in `assets/` come from the Orchid-Prism studio project and depict synthetic contract or monitor data. Product code, native adapters, migrations, tests, and packaging sources are included in this standalone package.
 
-This is local-first software. It does not include credentials, user conversations, production workspaces, provider snapshots, or a ready-to-use dispatch policy. Native provider execution, account access, remote GitHub operations, and host-side embedded UI rendering depend on external runtimes, user configuration, and host support. Offline tests do not establish acceptance against a live agent host. No license file was supplied with the source; confirm licensing before redistribution.
+This is local-first software. It does not include credentials, user conversations, production workspaces, provider snapshots, or a ready-to-use dispatch policy. Native provider execution, account access, remote GitHub operations, and host-side embedded UI rendering depend on external runtimes, user configuration, and host support. Offline tests do not establish acceptance against a live agent host.
+
+## Authorship and rights
+
+Original project code by [Edwin Novak](https://github.com/edwin0912-00). Publication grants no additional license to reuse, modify or redistribute this work. Existing licenses, contributor rights and third-party notices remain in effect.
