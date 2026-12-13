@@ -69,17 +69,16 @@ class BoardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.mark_running(other, other_token, 'codex', 'native-one')
 
-    def test_allowed_fallback_and_exact_flash_pin(self):
-        flash = {"id": "flash", "provider": "antigravity", "model": "gemini-3.8-flash-high",
+    def test_allowed_fallback_uses_configured_route_models(self):
+        primary = {"id": "antigravity-primary", "provider": "antigravity", "model": "configured-model-a",
                  "state": "ready", "capabilities": ["code"], "priority": 1}
-        luna = {"id": "luna", "provider": "codex", "model": "gpt-5.6-luna",
+        fallback = {"id": "codex-fallback", "provider": "codex", "model": "configured-model-b",
                 "state": "ready", "capabilities": ["code"], "priority": 2}
-        self.assertEqual(select_route([flash, luna], {"flash", "luna"}, "code"), flash)
-        for bad_flash in ({**flash, "state": "quota_exhausted"},
-                          {**flash, "model": "gemini-3.8-flash-low"}):
-            self.assertEqual(select_route([bad_flash, luna], {"flash", "luna"}, "code"), luna)
-        self.assertIsNone(select_route([flash, luna], set(), "code"))
-        self.assertIsNone(select_route([flash, luna], {"flash", "luna"}, "native_gui"))
+        self.assertEqual(select_route([primary, fallback], {"antigravity-primary", "codex-fallback"}, "code"), primary)
+        unavailable = {**primary, "state": "quota_exhausted"}
+        self.assertEqual(select_route([unavailable, fallback], {"antigravity-primary", "codex-fallback"}, "code"), fallback)
+        self.assertIsNone(select_route([primary, fallback], set(), "code"))
+        self.assertIsNone(select_route([primary, fallback], {"antigravity-primary", "codex-fallback"}, "native_gui"))
 
 
 if __name__ == "__main__":

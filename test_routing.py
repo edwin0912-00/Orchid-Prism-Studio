@@ -96,7 +96,7 @@ class TestProviderAvailabilityCombinations(unittest.TestCase):
         provider_configs = [
             ("codex-1", "codex", "gpt-4o", 1, "scope-codex"),
             ("claude-1", "claude", "claude-3-5-sonnet", 2, "scope-claude"),
-            ("ag-1", "antigravity", "gemini-3.8-flash-high", 3, "scope-ag"),
+            ("ag-1", "antigravity", "example-antigravity-model", 3, "scope-ag"),
         ]
 
         # 8 combinations (codex_avail, claude_avail, ag_avail)
@@ -503,38 +503,27 @@ class TestCapabilityAndAllowedIdMismatch(unittest.TestCase):
         self.assertEqual(res["exclusions"][0]["reason"], "allowed_id_mismatch")
 
 
-class TestExactAntigravityModelRequirement(unittest.TestCase):
-    """Test strict pinning of Antigravity provider to gemini-3.8-flash-high."""
+class TestConfiguredAntigravityModels(unittest.TestCase):
+    """Antigravity routes use the model explicitly stored on each route."""
 
     def setUp(self):
         self.now = 100.0
         self.fresh_checked = 90.0
 
-    def test_antigravity_model_pinning(self):
-        """Antigravity provider routes must use exactly gemini-3.8-flash-high."""
+    def test_model_lock_selects_configured_antigravity_route(self):
         routes = [
-            make_route(route_id="ag-correct", provider="antigravity", model="gemini-3.8-flash-high", priority=1),
-            make_route(route_id="ag-pro", provider="antigravity", model="gemini-1.5-pro", priority=2),
-            make_route(route_id="ag-flash", provider="antigravity", model="gemini-3.8-flash", priority=3),
-            make_route(route_id="claude-pro", provider="claude", model="gemini-1.5-pro", priority=4),
-            make_route(route_id="codex-model", provider="codex", model="custom-gpt", priority=5),
+            make_route(route_id="ag-primary", provider="antigravity", model="configured-model-a", priority=1),
+            make_route(route_id="ag-secondary", provider="antigravity", model="configured-model-b", priority=2),
         ]
-        req = make_request(allowed_ids=["ag-correct", "ag-pro", "ag-flash", "claude-pro", "codex-model"])
+        req = make_request(allowed_ids=["ag-primary", "ag-secondary"], model_lock="configured-model-b")
 
         res = select_route(routes, req, self.now)
         candidate_ids = [c["id"] for c in res["candidates"]]
 
-        self.assertIn("ag-correct", candidate_ids)
-        self.assertNotIn("ag-pro", candidate_ids)
-        self.assertNotIn("ag-flash", candidate_ids)
-        self.assertIn("claude-pro", candidate_ids)
-        self.assertIn("codex-model", candidate_ids)
-
-        exc_pro = next(e for e in res["exclusions"] if e["route_id"] == "ag-pro")
-        self.assertEqual(exc_pro["reason"], "antigravity_model_requirement")
-
-        exc_flash = next(e for e in res["exclusions"] if e["route_id"] == "ag-flash")
-        self.assertEqual(exc_flash["reason"], "antigravity_model_requirement")
+        self.assertEqual(candidate_ids, ["ag-secondary"])
+        self.assertEqual(res["route"]["model"], "configured-model-b")
+        exclusion = next(e for e in res["exclusions"] if e["route_id"] == "ag-primary")
+        self.assertEqual(exclusion["reason"], "model_lock_mismatch")
 
 
 class TestModelMismatchAndLock(unittest.TestCase):
@@ -580,17 +569,6 @@ class TestModelMismatchAndLock(unittest.TestCase):
         self.assertIsNone(res["route"])
         self.assertEqual(len(res["candidates"]), 0)
         self.assertEqual(res["exclusions"][0]["reason"], "model_lock_mismatch")
-
-    def test_model_lock_does_not_override_antigravity_restriction(self):
-        """Request locking a non-flash model cannot select an Antigravity route."""
-        r_ag = make_route(route_id="r-ag", provider="antigravity", model="gemini-1.5-pro")
-        req = make_request(allowed_ids=["r-ag"], model_lock="gemini-1.5-pro")
-
-        res = select_route([r_ag], req, self.now)
-        self.assertIsNone(res["route"])
-        # Filter step 6 (antigravity_model_requirement) precedes Filter step 7
-        self.assertEqual(res["exclusions"][0]["reason"], "antigravity_model_requirement")
-
 
 class TestInvalidPriority(unittest.TestCase):
     """Test deterministic handling of invalid priority values."""

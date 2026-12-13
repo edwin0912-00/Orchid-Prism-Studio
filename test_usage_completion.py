@@ -19,7 +19,7 @@ class UsageCompletionTests(unittest.TestCase):
             "raw_usage": {
                 "accountId": "same-account", "ordinaryUsageAllowed": ordinary,
                 "rateLimitsByLimitId": {"codex": {
-                    "normalModelSlug": "gpt-5.6-luna",
+                    "normalModelSlug": "example-codex-model-a",
                     "primary": {"windowDurationMins": 10080, "usedPercent": 22,
                                 "resetsAt": now + 1000},
                     "secondary": {"windowDurationMins": 60, "usedPercent": secondary_used,

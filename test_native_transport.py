@@ -31,7 +31,7 @@ class NativeTransportTests(unittest.TestCase):
                 thread = threading.Thread(target=server.serve_forever, daemon=True)
                 thread.start()
                 runtime = NativeRuntime({'id': 'local', 'provider': 'codex', 'executable': '/bin/false',
-                                         'profile': temporary, 'model': 'gpt-5.6-luna', 'effort': 'medium',
+                                         'profile': temporary, 'model': 'example-codex-model-a', 'effort': 'medium',
                                          'daemon_socket': socket_path})
                 events, malformed = runtime._codex_rpc([('account/read', {'refreshToken': False})])
                 server.shutdown()

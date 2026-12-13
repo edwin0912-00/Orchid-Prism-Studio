@@ -24,6 +24,17 @@ from health import normalize_quota, normalize_windows, route_health
 
 WEEKLY_MINUTES = 10080
 KNOWN_PROVIDERS = ("codex", "claude", "antigravity")
+PROFILE_DEFAULTS = {
+    "codex": ".config/orchid/provider-profiles/codex",
+    "claude": ".config/orchid/provider-profiles/claude",
+    "antigravity": ".config/orchid/provider-profiles/antigravity",
+}
+
+
+def _configured_profile(home, provider):
+    value = os.environ.get(f"PRISM_{provider.upper()}_PROFILE", "").strip()
+    path = Path(value).expanduser() if value else home / PROFILE_DEFAULTS[provider]
+    return str(path) if path.is_absolute() else ""
 
 
 def _read(argv):
@@ -285,9 +296,7 @@ def _collect_native(provider, home, native_probe):
         raise ValueError("native probe returned non-object")
     profile = probe.get("profile")
     if not _text(profile):
-        profile = str({"codex": home / ".codex-gpt-cli",
-                       "claude": home / ".claude-bridge",
-                       "antigravity": home / ".local/bin/agy"}[provider])
+        profile = _configured_profile(home, provider)
     checked = _timestamp(probe.get("checked_at"))
     if checked is None:
         raise ValueError("native probe timestamp is missing or invalid")
@@ -381,13 +390,11 @@ def _collect_native(provider, home, native_probe):
 
 
 def _legacy_collect(provider, home, read):
-    profiles = {"codex": home / ".codex-gpt-cli", "claude": home / ".claude-bridge",
-                "antigravity": home / ".local/bin/agy"}
-    profile = str(profiles[provider])
+    profile = _configured_profile(home, provider)
     snapshot = _base_snapshot(provider, profile)
-    # Installed GPT-CLI strips API overrides in its child environment; Claude
-    # rejects them. A caller-supplied fixture reader is explicitly trusted for
-    # offline tests and therefore bypasses this process-environment guard.
+    # Configured provider bridges may reject API overrides. A caller-supplied
+    # fixture reader is explicitly trusted for offline tests and bypasses this
+    # process-environment guard.
     credential_names = {
         "claude": ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
                     "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_BASE_URL")
@@ -398,29 +405,27 @@ def _legacy_collect(provider, home, read):
                         probe_error="subscription profile conflicts with credential environment",
                         conflicting_variables=conflicts)
         return snapshot
+    if provider == "antigravity":
+        snapshot.update(availability="unknown", source="configured native probe required",
+                        quota_reason="native quota source not established", usage_state="missing")
+        return snapshot
+    bridge_variable = f"PRISM_{provider.upper()}_HEALTH_BRIDGE"
+    configured_bridge = os.environ.get(bridge_variable, "").strip()
+    bridge_path = Path(configured_bridge).expanduser() if configured_bridge else None
+    if not bridge_path or not bridge_path.is_absolute():
+        snapshot.update(availability="unknown", source="configured health bridge required",
+                        usage_state="missing")
+        return snapshot
     try:
-        if provider == "antigravity":
-            runtime = home / "Documents/Antigravity-Bridge/runtime"
-            code = ("import json; from codex_agy_bridge.cli import AntigravityCli; "
-                    f"print(json.dumps(AntigravityCli(executable={str(profiles[provider])!r}, "
-                    "timeout_seconds=30).authentication_status()))")
-            doc = read([str(runtime / ".venv/bin/python"), "-c", code])
-            snapshot["source"] = "existing AntigravityCli.authentication_status"
-            if doc.get("status") == "authenticated":
-                snapshot.update(identity_verified=True, availability="available")
-            elif doc.get("status") == "auth_required":
-                snapshot.update(identity_verified=False, availability="auth_required")
-            snapshot["quota_reason"] = "native weekly quota source not established"
-            snapshot["usage_state"] = "missing"
-            return snapshot
-
-        bridge = str(home / "bin" / ("gpt-cli" if provider == "codex" else "claude-bridge"))
-        bridge_command = [sys.executable, bridge]
+        bridge_command = [sys.executable, str(bridge_path)]
         doctor = read([*bridge_command, "doctor"])
         if provider == "claude":
             identity = doctor.get("identity", {})
+            secure_value = os.environ.get("PRISM_CLAUDE_SECURE_PROFILE", "").strip()
+            secure_profile = (Path(secure_value).expanduser() if secure_value
+                              else home / ".config/orchid/provider-profiles/claude-secure")
             valid = (doctor.get("config_dir") == profile and
-                     doctor.get("secure_dir") == str(home / ".claude-bridge-secure") and
+                     doctor.get("secure_dir") == str(secure_profile) and
                      identity.get("loggedIn") is True and
                      identity.get("authMethod") == "claude.ai" and
                      identity.get("apiProvider") == "firstParty")
@@ -490,8 +495,7 @@ def collect(provider, home=None, read=_read, native_probe=None):
         snapshot = (_collect_native(provider, home, native_probe)
                     if native_probe is not None else _legacy_collect(provider, home, read))
     except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as error:
-        profile = str({"codex": home / ".codex-gpt-cli", "claude": home / ".claude-bridge",
-                       "antigravity": home / ".local/bin/agy"}[provider])
+        profile = _configured_profile(home, provider)
         snapshot = _base_snapshot(provider, profile)
         snapshot.update(probe_error="native health probe unavailable or invalid",
                         probe_error_kind=type(error).__name__, usage_state="invalid")

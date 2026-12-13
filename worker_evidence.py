@@ -307,9 +307,8 @@ def _source_info(data, source_hash):
     source = source if isinstance(source, dict) else {}
     benchmark = source.get("benchmark") or data.get("benchmark")
     license_name = source.get("license")
-    # The retained SWE-bench fixture deliberately keeps only a note saying to
-    # inspect the repository license.  The companion source notes establish
-    # the exact CC-BY-NC-4.0 policy for this private artifact.
+    # Keep the source license attached to the retained benchmark sample so
+    # downstream consumers can apply its reuse terms.
     if benchmark == "SWE-bench" and (not isinstance(license_name, str) or "NONCOMMERCIAL" not in license_name.upper()):
         license_name = "CC-BY-NC-4.0"
     return {"source_url": source.get("url") or "local://retained-benchmark-snapshot",

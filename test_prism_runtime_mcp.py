@@ -172,17 +172,17 @@ class RuntimeMCPTests(unittest.TestCase):
         import sys
 
         routes = [
-            {'id': 'codex-a-luna', 'provider': 'codex', 'model': 'gpt-5.6-luna',
+            {'id': 'codex-a-primary', 'provider': 'codex', 'model': 'example-codex-model-a',
              'profile': '/profiles/codex-a', 'enabled': True, 'trusted': True},
-            {'id': 'codex-a-astra', 'provider': 'codex', 'model': 'gpt-6-astra',
+            {'id': 'codex-a-alternate', 'provider': 'codex', 'model': 'example-codex-model-b',
              'profile': '/profiles/codex-a', 'enabled': True, 'trusted': True},
-            {'id': 'codex-b-luna', 'provider': 'codex', 'model': 'gpt-5.6-luna',
+            {'id': 'codex-b-primary', 'provider': 'codex', 'model': 'example-codex-model-a',
              'profile': '/profiles/codex-b', 'enabled': True, 'trusted': True},
         ]
         now = time.time()
         health = {}
         for route in routes:
-            pool = 'pool-b' if route['id'] == 'codex-b-luna' else 'pool-a'
+            pool = 'pool-b' if route['id'] == 'codex-b-primary' else 'pool-a'
             health[route['id']] = {'state': 'ready', 'availability': 'available',
                 'identity_verified': True, 'account_pool_id': pool,
                 'profile_id': route['profile'], 'checked_at': now,

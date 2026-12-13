@@ -30,7 +30,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from adapters.antigravity import REQUIRED_MODEL
+ANTIGRAVITY_MODEL = "example-antigravity-model"
 from attempts import Attempts
 from board import Store
 from dispatcher import Dispatcher
@@ -74,7 +74,7 @@ class FakeRunner:
             payload = {
                 "run_id": run_id,
                 "status": self.start_status,
-                "model": REQUIRED_MODEL,
+                "model": ANTIGRAVITY_MODEL,
                 "workspace": self.workspace,
             }
             return subprocess.CompletedProcess(
@@ -154,8 +154,8 @@ class TestOrchidRetrySystem(unittest.TestCase):
         self.reviews = Reviews(self.store, self.reviewer_secret)
 
         self.policy = {
-            "executable": "/usr/local/bin/agy-work",
-            "model": REQUIRED_MODEL,
+            "executable": "/usr/local/bin/provider-runtime",
+            "model": ANTIGRAVITY_MODEL,
             "enabled": True,
             "health": {
                 "identity_verified": True,

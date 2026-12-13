@@ -24,7 +24,6 @@ from typing import Any, Callable, Mapping
 
 from runtime_registry import companion_path
 
-AGY_WORK = Path.home() / ".local/bin/agy-work"
 CODEX_COMPANION = companion_path()
 KNOWN_RUNTIMES = {"codex", "claude", "antigravity"}
 TERMINAL_STATES = {"failed", "cancelled", "awaiting_review", "accepted", "rejected"}
@@ -996,13 +995,10 @@ class NativeRuntime:
             else:
                 commands = [[executable, "--version"], [executable, "auth", "status", "--json"]]
         else:
-            # The enhanced bridge exposes authentication_status through its
-            # Python API, not as an agy-work subcommand.  Callers may inject
-            # that exact bridge probe through ``probe_native`` below.
-            bridge_python = str(Path.home() / 'Documents/Antigravity-Bridge/runtime/.venv/bin/python')
-            code = ('import json; from codex_agy_bridge.cli import AntigravityCli; '
-                    'print(json.dumps(AntigravityCli(timeout_seconds=30).authentication_status()))')
-            commands = [[bridge_python, '-c', code]]
+            # Antigravity health integrations are supplied by the caller via
+            # ``probe_native`` below; do not assume a machine-local Python
+            # environment or import path.
+            commands = []
         events: list[dict[str, Any]] = []
         availability = "unknown"
         model_access = "unknown"
@@ -1615,9 +1611,11 @@ def lifecycle_command(runtime: str, action: str, run_id: str, workspace: str) ->
     if runtime == "antigravity":
         if action not in {"status", "result", "wait", "agents", "cancel"}:
             raise ValueError("unsupported Antigravity lifecycle action")
-        if not AGY_WORK.is_file():
-            raise FileNotFoundError(AGY_WORK)
-        return [str(AGY_WORK), action, run_id]
+        configured = os.environ.get("PRISM_ANTIGRAVITY_EXECUTABLE", "").strip()
+        executable = Path(configured).expanduser() if configured else None
+        if executable is None or not executable.is_absolute() or not executable.is_file():
+            raise FileNotFoundError("configure PRISM_ANTIGRAVITY_EXECUTABLE with the runtime path")
+        return [str(executable), action, run_id]
     if runtime == "codex-companion":
         if action not in {"status", "result", "cancel"}:
             raise ValueError("unsupported Codex companion lifecycle action")

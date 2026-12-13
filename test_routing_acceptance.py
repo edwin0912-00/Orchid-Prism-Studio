@@ -7,7 +7,7 @@ from routing import select_route
 class RoutingAcceptance(unittest.TestCase):
     def route(self, **extra):
         now=time.time()
-        base={'id':'safe','provider':'codex','model':'gpt-5.6-luna','priority':1,'quota_scope_id':'scope',
+        base={'id':'safe','provider':'codex','model':'example-codex-model-a','priority':1,'quota_scope_id':'scope',
               'capabilities':['code'],'permissions':['read'],'data_scopes':['project'],
               'health':{'identity_verified':True,'availability':'available','checked_at':now,
                         'quota':normalize_quota(10,10080,now+3600,now,'scope')}}

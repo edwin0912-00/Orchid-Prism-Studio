@@ -1,23 +1,27 @@
-"""Unit tests for Codex CLI quota parsing in gpt-cli."""
+"""Optional integration tests for a configured Codex quota module."""
 
 from __future__ import annotations
 
 import importlib.machinery
 import importlib.util
 import math
+import os
 from pathlib import Path
 import unittest
 
-GPT_CLI_PATH = Path.home() / "bin/gpt-cli"
-if not GPT_CLI_PATH.is_file():
-    raise unittest.SkipTest("Optional external gpt-cli is not installed")
-loader = importlib.machinery.SourceFileLoader("gpt_cli", str(GPT_CLI_PATH))
+QUOTA_MODULE_PATH = os.environ.get("PRISM_CODEX_QUOTA_TEST_MODULE", "").strip()
+if not QUOTA_MODULE_PATH:
+    raise unittest.SkipTest("Set PRISM_CODEX_QUOTA_TEST_MODULE to run the optional integration tests")
+QUOTA_MODULE_PATH = Path(QUOTA_MODULE_PATH).expanduser()
+if not QUOTA_MODULE_PATH.is_absolute() or not QUOTA_MODULE_PATH.is_file():
+    raise unittest.SkipTest("PRISM_CODEX_QUOTA_TEST_MODULE must name an existing absolute file")
+loader = importlib.machinery.SourceFileLoader("quota_test_module", str(QUOTA_MODULE_PATH))
 spec = importlib.util.spec_from_loader(loader.name, loader)
-gpt_cli = importlib.util.module_from_spec(spec)
-loader.exec_module(gpt_cli)
+quota_module = importlib.util.module_from_spec(spec)
+loader.exec_module(quota_module)
 
-quota_from_snapshot = gpt_cli.quota_from_snapshot
-BridgeError = gpt_cli.BridgeError
+quota_from_snapshot = quota_module.quota_from_snapshot
+BridgeError = quota_module.BridgeError
 
 
 class TestQuotaFromSnapshotSuccess(unittest.TestCase):

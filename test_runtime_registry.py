@@ -36,14 +36,26 @@ class RegistryTests(unittest.TestCase):
             binary.parent.mkdir(parents=True)
             binary.write_text('#!/bin/sh\nexit 0\n', encoding='utf-8')
             binary.chmod(0o755)
-            profile = home / '.codex-gpt-cli'
-            profile.mkdir()
-            with patch.dict('os.environ', {'PRISM_CODEX_MODEL': 'gpt-5.6-sol', 'PRISM_CODEX_EFFORT': 'high'}, clear=False):
+            profile = home / '.config/orchid/provider-profiles/codex'
+            profile.mkdir(parents=True)
+            with patch.dict('os.environ', {'PRISM_CODEX_MODEL': 'example-codex-model-a', 'PRISM_CODEX_EFFORT': 'high'}, clear=False):
                 route = next(item for item in default_routes(home) if item['provider'] == 'codex')
             self.assertEqual(route['executable'], str(binary))
             self.assertEqual(route['profile'], str(profile))
-            self.assertEqual(route['model'], 'gpt-5.6-sol')
+            self.assertEqual(route['model'], 'example-codex-model-a')
             self.assertEqual(route['effort'], 'high')
+
+    def test_default_routes_require_explicit_model_configuration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            with patch.dict('os.environ', {
+                'PRISM_CODEX_MODEL': '', 'PRISM_CLAUDE_MODEL': '', 'PRISM_ANTIGRAVITY_MODEL': '',
+            }, clear=False):
+                routes = default_routes(home)
+            self.assertTrue(all(not route['model'] for route in routes))
+            self.assertTrue(all(not route['enabled'] for route in routes))
+            self.assertTrue(all(not route['autostart_allowed'] for route in routes))
+            self.assertTrue(all('model_catalog' not in route for route in routes))
 
     def test_unknown_cli_listing_never_executes_it(self):
         with tempfile.TemporaryDirectory() as directory:

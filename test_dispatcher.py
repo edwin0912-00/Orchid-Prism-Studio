@@ -67,7 +67,7 @@ class TestDispatcher(unittest.TestCase):
         self.work_dir = self.test_root / "workspace"
         self.work_dir.mkdir(parents=True, exist_ok=True)
 
-        self.executable = "/mock/bin/agy-work"
+        self.executable = "/mock/bin/provider-runtime"
         now = time.time()
         self.healthy_snapshot = {
             "identity_verified": True,
@@ -78,7 +78,7 @@ class TestDispatcher(unittest.TestCase):
         self.policy = {
             "enabled": True,
             "executable": self.executable,
-            "model": "gemini-3.8-flash-high",
+            "model": "example-antigravity-model",
             "health": self.healthy_snapshot,
             "allow_unknown_quota": False,
         }
@@ -161,9 +161,9 @@ class TestDispatcher(unittest.TestCase):
         self.assertEqual(snapshot["state"], "needs_reconcile")
         self.assertEqual(runner.call_count, 1)
 
-    # 5. model other than Flash High rejected
-    def test_model_other_than_flash_high_rejected(self) -> None:
-        bad_policy = dict(self.policy, model="gemini-2.0-flash")
+    # 5. model selection is explicit and validated as safe text
+    def test_model_must_be_explicit(self) -> None:
+        bad_policy = dict(self.policy, model="")
         with self.assertRaises(ValueError):
             Dispatcher(self.store, self.state_dir, bad_policy)
 

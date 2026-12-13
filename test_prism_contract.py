@@ -35,8 +35,8 @@ class PrismContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = str(Path(temporary).resolve())
             receipt = {'handoff_id': 'handoff-1', 'project_id': str(uuid.uuid4()), 'source_generation': 1,
-                       'target_route_id': 'codex-luna', 'native_handle': {'runtime': 'codex', 'profile': '/profile',
-                       'workspace': root, 'native_session_id': 'thread-1', 'thread_id': 'thread-1', 'route_id': 'codex-luna'},
+                       'target_route_id': 'codex-configured', 'native_handle': {'runtime': 'codex', 'profile': '/profile',
+                       'workspace': root, 'native_session_id': 'thread-1', 'thread_id': 'thread-1', 'route_id': 'codex-configured'},
                        'canonical_workspace': root, 'workspace_revision': 'revision-1', 'packet_hash': 'a' * 64,
                        'source_commit': 'b' * 40, 'read_only_probe_id': 'turn-1', 'read_only_probe_hash': 'c' * 64,
                        'observed_at': 100, 'candidate_principal': 'candidate-1'}

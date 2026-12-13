@@ -177,7 +177,7 @@ class PrismServiceTests(unittest.TestCase):
         try:
             api = server.prism_api
             known = {'id': 'new-codex', 'provider': 'codex', 'executable': '/bin/false',
-                     'profile': str(self.workspace), 'model': 'gpt-5.6-luna', 'effort': 'medium',
+                     'profile': str(self.workspace), 'model': 'example-codex-model-a', 'effort': 'medium',
                      'enabled': True, 'trusted': True, 'autostart_allowed': True}
             unknown = {'id': 'unknown:agent', 'provider': 'unknown', 'executable': '/bin/false'}
             with patch.object(server.runtime_discovery, 'snapshot', return_value={'records': [known, unknown]}):

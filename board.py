@@ -211,8 +211,6 @@ def select_route(candidates, allowed_ids, capability):
             continue
         if capability not in route.get("capabilities", []):
             continue
-        if route["provider"] == "antigravity" and route["model"] != "gemini-3.8-flash-high":
-            continue
         valid.append(route)
     return min(valid, key=lambda r: (r.get("priority", 100), r["id"])) if valid else None
 

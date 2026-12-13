@@ -1,6 +1,6 @@
 """Antigravity provider adapter for Orchid-1.
 
-Wraps the agy-work CLI tool to start runs or submit revisions,
+Wraps a configured Antigravity runtime CLI to start runs or submit revisions,
 and classifies terminal execution results into Orchid lifecycle states.
 Uses Python standard library only. Pure offline logic without live model or network calls.
 """
@@ -11,7 +11,6 @@ import os
 import re
 from typing import Any
 
-REQUIRED_MODEL = "gemini-3.8-flash-high"
 REQUIRED_EFFORT = "high"
 
 VALID_STATES = (
@@ -161,11 +160,11 @@ def build_command(
     prompt_file: str,
     session_id: str | None = None,
 ) -> list[str]:
-    """Build argv command line for Antigravity agy-work invocation.
+    """Build argv command line for a configured Antigravity runtime.
 
     Validates inputs strictly according to Orchid specifications:
     - executable: non-empty string, no NUL or newlines
-    - model: strict pin to 'gemini-3.8-flash-high', no NUL or newlines
+    - model: explicit non-empty configuration, no NUL or newlines
     - effort: strict pin to 'high', no NUL or newlines
     - workspace: must be absolute path, no NUL or newlines
     - prompt_file: must be absolute path, no NUL or newlines
@@ -176,10 +175,8 @@ def build_command(
         raise ValueError("executable must be a non-empty string")
 
     _validate_safe_string(model, "model")
-    if model != REQUIRED_MODEL:
-        raise ValueError(
-            f"unsupported model: {model!r}; must be strictly pinned to {REQUIRED_MODEL!r}"
-        )
+    if not model.strip():
+        raise ValueError("model must be configured explicitly")
 
     _validate_safe_string(effort, "effort")
     if effort != REQUIRED_EFFORT:
@@ -211,7 +208,7 @@ def build_command(
             "--prompt-file",
             prompt_file,
             "--model",
-            REQUIRED_MODEL,
+            model,
             "--agents",
             "1",
         ]

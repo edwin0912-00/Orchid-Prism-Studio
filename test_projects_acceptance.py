@@ -31,7 +31,7 @@ class ProjectAcceptance(unittest.TestCase):
             root=Path(directory).resolve();setup=ProjectSetup(Store(root/'state.sqlite'))
             with self.assertRaises(ValueError):
                 setup.configure('fixture',root,True,[{'id':'code','responsibility':'code','paths':['src']}],
-                                {'code':{'provider':'antigravity','model':'gemini-3.8-flash-high','effort':True}},'manual')
+                                {'code':{'provider':'antigravity','model':'example-antigravity-model','effort':True}},'manual')
 
 
 if __name__=='__main__':unittest.main()

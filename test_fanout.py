@@ -34,6 +34,8 @@ class TestFanoutContract(unittest.TestCase):
     """Test suite for fanout.py manifest planning and validation."""
 
     def setUp(self) -> None:
+        self._model_env = patch.dict(os.environ, {"PRISM_ANTIGRAVITY_MODEL": "example-antigravity-model"})
+        self._model_env.start()
         # Create a canonical temporary workspace directory
         self._temp_dir = tempfile.TemporaryDirectory()
         self.workspace = Path(self._temp_dir.name).resolve()
@@ -42,6 +44,7 @@ class TestFanoutContract(unittest.TestCase):
 
     def tearDown(self) -> None:
         self._temp_dir.cleanup()
+        self._model_env.stop()
 
     def _make_valid_task(
         self,
@@ -78,14 +81,14 @@ class TestFanoutContract(unittest.TestCase):
             tasks=tasks,
             requested_lanes=5,
             workers_per_lane=20,
-            model="gemini-3.8-flash-high",
+            model="example-antigravity-model",
             max_parallel=None,
             timeout_seconds=900,
         )
 
         # Core assertions
         self.assertEqual(manifest["workspace"], str(self.canonical_ws))
-        self.assertEqual(manifest["model"], "gemini-3.8-flash-high")
+        self.assertEqual(manifest["model"], "example-antigravity-model")
         self.assertEqual(manifest["max_parallel"], 5)
         self.assertEqual(manifest["max_attempts"], 3)
         self.assertEqual(manifest["timeout_seconds"], 900)
@@ -111,7 +114,7 @@ class TestFanoutContract(unittest.TestCase):
             self.assertIn("timeout_seconds", t)
             self.assertIn("max_attempts", t)
             self.assertIn(t["lane"], {1, 2, 3, 4, 5})
-            self.assertEqual(t["model"], "gemini-3.8-flash-high")
+            self.assertEqual(t["model"], "example-antigravity-model")
             self.assertEqual(t["timeout_seconds"], 900)
             self.assertEqual(t["max_attempts"], 3)
 
@@ -484,16 +487,21 @@ class TestFanoutContract(unittest.TestCase):
     # 8. Model and Lane Bounds
     # =========================================================================
 
-    def test_model_pinned_strictly(self) -> None:
-        """Model must be strictly 'gemini-3.8-flash-high'."""
+    def test_model_must_be_explicit_and_safe(self) -> None:
+        """Model configuration accepts arbitrary safe IDs and rejects empty/control input."""
         tasks = [self._make_valid_task("t_01")]
-        for bad_model in ("gemini-2.0-flash", "gemini-3.8-pro", "gpt-5", "claude-3-opus", "", None):
+        for bad_model in ("", "   ", "model\nother", "model\0other"):
             with self.subTest(model=bad_model):
                 with self.assertRaises(ValueError) as ctx:
                     fanout.build_fanout_manifest(
                         self.canonical_ws, tasks, requested_lanes=1, workers_per_lane=1, model=bad_model
                     )
-                self.assertIn("gemini-3.8-flash-high", str(ctx.exception))
+                self.assertIn("configured", str(ctx.exception))
+        with patch.dict(os.environ, {"PRISM_ANTIGRAVITY_MODEL": ""}):
+            with self.assertRaises(ValueError):
+                fanout.build_fanout_manifest(
+                    self.canonical_ws, tasks, requested_lanes=1, workers_per_lane=1, model=None
+                )
 
     def test_requested_lanes_bounds(self) -> None:
         """requested_lanes must be strict int 1..5."""

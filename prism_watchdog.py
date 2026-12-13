@@ -1,4 +1,4 @@
-"""Prism watchdog: find stuck project work and restart it (user choice "3", 2026-09-26).
+"""Prism watchdog: detect stalled project work and apply bounded recovery.
 
 This is Prism's task-attempt liveness recovery, informed by Paperclip's separate
 silent-active-run and liveness-recovery concepts; it does not inherit Paperclip
@@ -10,7 +10,7 @@ and a task that nobody drives. Prism acts through the same
 fenced controller actions a person uses (attempt.cancel, task.retry,
 task.start) with a short-lived operator principal limited to those actions.
 
-Rules from DECISIONS.md 2026-09-26: a silent attempt is restarted only after
+Safety rules: a silent attempt is restarted only after
 its exact native process is verifiably stopped; an unknown receipt is reported,
 never replaced; at most two automatic restarts per task, counted in durable
 project events; only work that stopped while this service watched is touched;

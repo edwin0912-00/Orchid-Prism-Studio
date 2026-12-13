@@ -28,10 +28,10 @@ class MonitorServiceTests(unittest.TestCase):
             runtime.chmod(0o700)
             store=Store(state/'state.sqlite');attempts=Attempts(store)
             job=store.submit('fixture','no model task',str(root));token=store.claim(job,'orchid-service')
-            attempt=attempts.prepare(job,token,'fixture-request','hash','antigravity','agy-flash-high')
+            attempt=attempts.prepare(job,token,'fixture-request','hash','antigravity','antigravity-configured')
             attempts.acknowledge(attempt['id'],token,'existing-native')
             policy=root/'policy.json'
-            policy.write_text(json.dumps({'enabled':True,'executable':str(runtime),'model':'gemini-3.8-flash-high',
+            policy.write_text(json.dumps({'enabled':True,'executable':str(runtime),'model':'example-antigravity-model',
                                           'monitor_interval':0.1,'monitor_parallel':2}))
             policy.chmod(0o600)
             argv=[sys.executable,str(Path(__file__).with_name('service.py')),'--state-dir',str(state),'--policy-file',str(policy)]

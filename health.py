@@ -292,8 +292,6 @@ def eligible_routes(routes, allowed_ids, capability, now, max_age=60, *,
         caps = r.get("capabilities")
         if not caps or capability not in caps:
             continue
-        if r.get("provider") == "antigravity" and r.get("model") != "gemini-3.8-flash-high":
-            continue
 
         r_scope = r.get("quota_scope_id")
         if not isinstance(r_scope, str) or not r_scope.strip():

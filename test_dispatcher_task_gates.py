@@ -54,8 +54,8 @@ class DispatcherTaskGateTests(unittest.TestCase):
     def _dispatcher(self, runner, *, max_parallel=5, account_pool_id=None):
         route = {
             "id": "agy", "provider": "antigravity", "runtime": "antigravity",
-            "executable": "/mock/bin/agy-work", "profile": "profile",
-            "model": "gemini-3.8-flash-high", "effort": "high", "enabled": True,
+            "executable": "/mock/bin/provider-runtime", "profile": "profile",
+            "model": "example-antigravity-model", "effort": "high", "enabled": True,
             "trusted": True, "autostart_allowed": True,
             "mcp_config": {"mcpServers": {"prism": {"command": "/bin/prism"}}},
             "probe_native": lambda: {"provider": "antigravity", "identity_verified": True,
@@ -126,7 +126,7 @@ class DispatcherTaskGateTests(unittest.TestCase):
         prepared = attempts.prepare(active_job, token, "uncertain-attempt", "hash", "antigravity", "agy")
         handle = {"runtime": "antigravity", "route_id": "agy", "profile": "profile",
                   "workspace": str(self.workspace), "run_id": "uncertain-run",
-                  "requested_model": "gemini-3.8-flash-high", "effort": "high",
+                  "requested_model": "example-antigravity-model", "effort": "high",
                   "account_pool_id": "pool-1"}
         attempts.acknowledge(prepared["id"], token, native_handle=handle)
         attempts.observe(prepared["id"], token, "needs_reconcile")
@@ -147,7 +147,7 @@ class DispatcherTaskGateTests(unittest.TestCase):
         prepared = attempts.prepare(active_job, token, "other-route-attempt", "hash", "antigravity", "route-b")
         handle = {"runtime": "antigravity", "route_id": "route-b", "profile": "profile-b",
                   "workspace": str(self.workspace), "run_id": "other-route-run",
-                  "requested_model": "gemini-3.8-flash-high", "effort": "high"}
+                  "requested_model": "example-antigravity-model", "effort": "high"}
         attempts.acknowledge(prepared["id"], token, native_handle=handle)
         route_b = {**self._dispatcher(lambda *_args, **_kwargs: None).routes["agy"],
                    "id": "route-b", "profile": "profile-b", "max_parallel": 1,

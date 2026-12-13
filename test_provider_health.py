@@ -15,36 +15,52 @@ class ProviderHealthTests(unittest.TestCase):
         self.assertNotIn('private-value',str(value))
 
     def test_exact_claude_profile_and_percentage_semantics(self):
-        doctor = {'config_dir':'/fixture/.claude-bridge','secure_dir':'/fixture/.claude-bridge-secure',
+        doctor = {'config_dir':'/fixture/.config/orchid/provider-profiles/claude','secure_dir':'/fixture/.config/orchid/provider-profiles/claude-secure',
                   'identity':{'loggedIn':True,'authMethod':'claude.ai','apiProvider':'firstParty'}}
         usage = {'weekly_percent':66,'weekly_percent_kind':'left','source':'Claude Code /usage',
                  'checked_at':datetime.now(timezone.utc).isoformat()}
         calls=[]; responses = iter([doctor,usage])
-        value = collect('claude','/fixture',read=lambda argv:(calls.append(argv),next(responses))[1])
+        with patch.dict('os.environ', {
+            'PRISM_CLAUDE_HEALTH_BRIDGE': '/fixture/health-bridge',
+            'PRISM_CLAUDE_PROFILE': '/fixture/.config/orchid/provider-profiles/claude',
+            'PRISM_CLAUDE_SECURE_PROFILE': '/fixture/.config/orchid/provider-profiles/claude-secure',
+        }, clear=False):
+            value = collect('claude','/fixture',read=lambda argv:(calls.append(argv),next(responses))[1])
         self.assertEqual(value['state'],'ready')
         self.assertEqual(value['quota']['used_percent'],34)
         self.assertTrue(all(call[0].endswith('python3') or 'python' in call[0] for call in calls))
         doctor['config_dir'] = '/other-profile'
-        self.assertIsNone(collect('claude','/fixture',read=lambda argv:doctor)['quota'])
+        with patch.dict('os.environ', {
+            'PRISM_CLAUDE_HEALTH_BRIDGE': '/fixture/health-bridge',
+            'PRISM_CLAUDE_PROFILE': '/fixture/.config/orchid/provider-profiles/claude',
+            'PRISM_CLAUDE_SECURE_PROFILE': '/fixture/.config/orchid/provider-profiles/claude-secure',
+        }, clear=False):
+            self.assertIsNone(collect('claude','/fixture',read=lambda argv:doctor)['quota'])
 
     def test_agy_auth_does_not_invent_quota(self):
-        value = collect('antigravity','/fixture',read=lambda argv:{'status':'authenticated'})
+        value = collect('antigravity','/fixture',native_probe=lambda provider: {
+            'checked_at': datetime.now(timezone.utc).isoformat(),
+            'identity_verified': True, 'availability': 'available',
+        })
         self.assertTrue(value['identity_verified'])
         self.assertEqual(value['state'],'unknown')
         self.assertIsNone(value['quota'])
 
-    def test_agy_probe_uses_bounded_launchagent_tolerant_timeout(self):
-        calls=[]
-        collect('antigravity','/fixture',read=lambda argv:(calls.append(argv),{'status':'authenticated'})[1])
-        self.assertIn('timeout_seconds=30',calls[0][-1])
+    def test_agy_legacy_probe_requires_explicit_native_probe(self):
+        value = collect('antigravity','/fixture',read=lambda argv:self.fail('unexpected local probe'))
+        self.assertEqual(value['availability'], 'unknown')
+        self.assertEqual(value['source'], 'configured native probe required')
 
     def test_failure_is_redacted_and_other_provider_still_works(self):
         def fail(argv): raise ValueError('secret-should-not-leak')
         self.assertNotIn('secret',str(collect('claude','/fixture',read=fail)))
-        self.assertEqual(collect('antigravity','/fixture',read=lambda argv:{'status':'authenticated'})['availability'],'available')
+        self.assertEqual(collect('antigravity','/fixture',native_probe=lambda provider: {
+            'checked_at': datetime.now(timezone.utc).isoformat(),
+            'identity_verified': True, 'availability': 'available',
+        })['availability'],'available')
 
     def test_failure_exposes_type_not_message(self):
-        value=collect('antigravity','/fixture',read=lambda argv:(_ for _ in ()).throw(ValueError('PRIVATE_FAILURE')))
+        value=collect('antigravity','/fixture',native_probe=lambda provider:(_ for _ in ()).throw(ValueError('PRIVATE_FAILURE')))
         self.assertEqual(value['probe_error_kind'],'ValueError')
         self.assertNotIn('PRIVATE_FAILURE',str(value))
 

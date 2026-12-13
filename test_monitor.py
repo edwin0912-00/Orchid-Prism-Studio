@@ -91,7 +91,7 @@ class TestMonitor(unittest.TestCase):
         job_id: str | None = None,
         request_key: str | None = None,
         runtime: str = "antigravity",
-        route_id: str = "agy-flash-high",
+        route_id: str = "antigravity-configured",
         owner_token: str | None = None,
         native_id: str | None = "native-1",
         state: str = "running",

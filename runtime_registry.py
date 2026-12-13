@@ -24,15 +24,26 @@ from typing import Any, Callable, Iterable, Mapping
 
 VERSION_RE = re.compile(r"^(\d+)\.(\d+)(?:\.(\d+))?(?:[-+].*)?$")
 KNOWN_PROVIDERS = {"codex", "claude", "antigravity"}
-CODEX_MODEL_CATALOG = ("gpt-6-astra", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.5")
+
+
+def _configured_path(home: Path, variable: str, default: str | None = None) -> Path | None:
+    value = os.environ.get(variable, "").strip()
+    if value:
+        candidate = Path(value).expanduser()
+        if not candidate.is_absolute():
+            raise ValueError(f"{variable} must be an absolute path")
+        return candidate
+    return home / default if default else None
+
+
+def _configured_model(variable: str, default: str = "") -> str:
+    return os.environ.get(variable, default).strip()
 
 
 def _codex_executable(home: Path) -> Path:
-    configured = os.environ.get("PRISM_CODEX_EXECUTABLE")
+    configured = _configured_path(home, "PRISM_CODEX_EXECUTABLE")
     if configured:
-        candidate = Path(configured)
-        if candidate.is_absolute():
-            return candidate
+        return configured
     packaged = home / ".local/share/prism/codex-bin/codex"
     return packaged if packaged.is_file() else home / "bin/codex"
 
@@ -143,8 +154,10 @@ def _route(
     path = str(executable) if executable else None
     executable_ready = bool(executable and executable.is_file() and not executable.is_symlink())
     trusted = provider in KNOWN_PROVIDERS and executable_ready
-    profile_ready = not profile.startswith("/") or Path(profile).exists()
+    profile_ready = bool(profile) and (not profile.startswith("/") or Path(profile).exists())
     secure_ready = not secure_profile or not secure_profile.startswith("/") or Path(secure_profile).exists()
+    model_ready = (isinstance(model, str) and bool(model.strip()) and
+                   "\0" not in model and "\n" not in model and "\r" not in model)
     return {
         "id": route_id,
         "provider": provider,
@@ -154,11 +167,10 @@ def _route(
         "model": model,
         "effort": effort,
         "billing_mode": billing_mode,
-        "enabled": bool(trusted and profile_ready and secure_ready),
+        "enabled": bool(trusted and profile_ready and secure_ready and model_ready),
         "trusted": trusted,
-        "autostart_allowed": bool(trusted),
+        "autostart_allowed": bool(trusted and model_ready),
         "capabilities": list(capabilities),
-        **({"model_catalog": list(CODEX_MODEL_CATALOG)} if provider == "codex" else {}),
         "observed_version": None,
         "executable_mtime_ns": _mtime(executable),
     }
@@ -167,21 +179,26 @@ def _route(
 def default_routes(home: str | Path | None = None) -> list[dict[str, Any]]:
     """Return exact configured route records without launching any task.
 
-    The model and effort may be selected through route-specific environment
-    variables.  The fallback is the inexpensive configured Luna route; no
-    costly model is selected implicitly.
+    Model and executable choices are explicit route configuration.  Provider
+    routes stay disabled until a model has been configured.
     """
     home = Path(home) if home else Path.home()
     codex = _codex_executable(home)
     claude = claude_path(home)
-    agy = home / ".local/bin/agy-work"
+    agy = _configured_path(home, "PRISM_ANTIGRAVITY_EXECUTABLE")
+    codex_profile = _configured_path(home, "PRISM_CODEX_PROFILE", ".config/orchid/provider-profiles/codex")
+    claude_profile = _configured_path(home, "PRISM_CLAUDE_PROFILE", ".config/orchid/provider-profiles/claude")
+    claude_secure_profile = _configured_path(
+        home, "PRISM_CLAUDE_SECURE_PROFILE", ".config/orchid/provider-profiles/claude-secure")
+    antigravity_profile = _configured_path(
+        home, "PRISM_ANTIGRAVITY_PROFILE", ".config/orchid/provider-profiles/antigravity")
     routes = [
         _route(
-            "codex-luna",
+            "codex-configured",
             "codex",
             codex,
-            str(home / ".codex-gpt-cli"),
-            model=os.environ.get("PRISM_CODEX_MODEL", "gpt-5.6-luna"),
+            str(codex_profile) if codex_profile else "",
+            model=_configured_model("PRISM_CODEX_MODEL"),
             effort=os.environ.get("PRISM_CODEX_EFFORT", "medium"),
             capabilities=("code", "read", "observe", "resume", "cancel", "result", "probe"),
         ),
@@ -189,26 +206,29 @@ def default_routes(home: str | Path | None = None) -> list[dict[str, Any]]:
             "claude-subscription",
             "claude",
             claude,
-            str(home / ".claude-bridge"),
-            secure_profile=str(home / ".claude-bridge-secure"),
-            model=os.environ.get("PRISM_CLAUDE_MODEL", "claude-sonnet-4-6"),
+            str(claude_profile) if claude_profile else "",
+            secure_profile=str(claude_secure_profile) if claude_secure_profile else None,
+            model=_configured_model("PRISM_CLAUDE_MODEL"),
             effort=os.environ.get("PRISM_CLAUDE_EFFORT", "high"),
             capabilities=("code", "read", "observe", "resume", "cancel", "result", "probe"),
         ),
         _route(
-            "antigravity-flash-high",
+            "antigravity-configured",
             "antigravity",
             agy,
-            "native Antigravity bridge",
-            model="gemini-3.8-flash-high",
+            str(antigravity_profile) if antigravity_profile else "",
+            model=_configured_model("PRISM_ANTIGRAVITY_MODEL"),
             effort="high",
             capabilities=("code", "read", "observe", "resume", "cancel", "result", "probe"),
         ),
     ]
-    routes[1]["bridge_executable"] = str(home / "bin/claude-bridge")
+    claude_bridge = _configured_path(home, "PRISM_CLAUDE_HEALTH_BRIDGE")
+    if claude_bridge:
+        routes[1]["bridge_executable"] = str(claude_bridge)
     routes[2]['history_root'] = str(home / '.gemini/antigravity-cli')
-    socket_path = home / '.codex-gpt-cli/app-server-control/app-server-control.sock'
-    if socket_path.is_socket():
+    socket_path = _configured_path(home, "PRISM_CODEX_DAEMON_SOCKET",
+                                   ".config/orchid/run/codex-app-server.sock")
+    if socket_path and socket_path.is_socket():
         routes[0]['daemon_socket'] = str(socket_path)
     for route in routes:
         route['permissions'] = ['read', 'write']

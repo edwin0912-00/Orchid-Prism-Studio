@@ -1,5 +1,5 @@
 """Orchid-1 Antigravity Dispatcher.
-Dispatches jobs through existing Antigravity runtime (agy-work).
+Dispatches jobs through the configured Antigravity runtime.
 Offline state management and lifecycle transitions.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ import sys
 import time
 from typing import Any, Callable
 
-from adapters.antigravity import REQUIRED_MODEL, _parse_strict_json_or_jsonl
+from adapters.antigravity import _parse_strict_json_or_jsonl
 from attempts import ALLOWED_TARGETS, Attempts
 from board import Store
 from health import _is_finite_num, route_health
@@ -47,12 +47,11 @@ class Dispatcher:
     ) -> None:
         if not isinstance(policy, dict):
             raise ValueError("policy must be a dictionary")
-        # Keep the existing Antigravity policy constructor/API intact.  The
-        # route-based v2 policy validates each route below instead of requiring
-        # the legacy global Flash High model.
         route_policy = isinstance(policy.get("routes"), (list, tuple))
-        if not route_policy and policy.get("model") != REQUIRED_MODEL:
-            raise ValueError(f"policy must be dict with model {REQUIRED_MODEL!r}")
+        if not route_policy:
+            model = policy.get("model")
+            if not isinstance(model, str) or not model.strip() or "\0" in model or "\n" in model or "\r" in model:
+                raise ValueError("policy must include an explicit model")
         exe = policy.get("executable")
         if not route_policy and (not isinstance(exe, str) or not os.path.isabs(exe) or not exe.strip() or "\0" in exe or "\n" in exe):
             raise ValueError("executable must be a non-empty absolute string")
@@ -206,7 +205,7 @@ class Dispatcher:
             request_key=request_key,
             request_hash=job["fingerprint"],
             runtime="antigravity",
-            route_id="agy-flash-high",
+            route_id="antigravity-configured",
         )
         if not prep.get("dispatch_allowed"):
             return prep

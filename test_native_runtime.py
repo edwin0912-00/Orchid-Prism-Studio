@@ -7,9 +7,10 @@ from native_runtime import lifecycle_command
 class NativeRuntimeTests(unittest.TestCase):
     @patch('native_runtime.CODEX_COMPANION', Path('/fixture/codex-companion.mjs'))
     @patch('pathlib.Path.is_file', return_value=True)
+    @patch.dict('os.environ', {'PRISM_ANTIGRAVITY_EXECUTABLE': '/configured/provider-runtime'})
     def test_existing_runtimes_and_exact_ids(self, exists):
         agy = lifecycle_command('antigravity', 'status', 'run-1', '/tmp/project')
-        self.assertEqual(agy, [str(Path.home() / '.local/bin/agy-work'), 'status', 'run-1'])
+        self.assertEqual(agy, ['/configured/provider-runtime', 'status', 'run-1'])
         codex = lifecycle_command('codex-companion', 'result', 'job-2', '/tmp/project')
         self.assertIn('codex-companion.mjs', codex[1])
         self.assertEqual(codex[2:], ['result', 'job-2', '--json', '--cwd', '/tmp/project'])

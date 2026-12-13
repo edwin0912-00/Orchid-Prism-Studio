@@ -10,7 +10,7 @@ def route(route_id, *, quality=None, cost=None, quota=True):
     health = {"identity_verified": True, "availability": "available", "checked_at": now}
     if quota:
         health["quota"] = normalize_quota(10, 10080, now + 1000, now, route_id)
-    value = {"id": route_id, "provider": "codex", "model": "gpt-5.6-luna",
+    value = {"id": route_id, "provider": "codex", "model": "example-codex-model-a",
              "priority": 1, "quota_scope_id": route_id, "capabilities": ["code"],
              "permissions": ["read"], "data_scopes": ["project"], "health": health}
     if quality is not None:

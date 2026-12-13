@@ -16,7 +16,7 @@ class DispatchAcceptance(unittest.TestCase):
         self.store = Store(self.root/'db.sqlite')
         self.job = self.store.submit('task', 'fixture', str(self.root))
         now = time.time()
-        self.policy = {'enabled': True, 'executable': '/bin/echo', 'model': 'gemini-3.8-flash-high',
+        self.policy = {'enabled': True, 'executable': '/bin/echo', 'model': 'example-antigravity-model',
                        'health': {'identity_verified': True, 'availability': 'available', 'checked_at': now,
                                   'quota': normalize_quota(20,10080,now+3600,now,'fixture')}}
 

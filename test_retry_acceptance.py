@@ -15,7 +15,7 @@ class RetryAcceptance(unittest.TestCase):
             reviews=Reviews(store,secret)
             job=store.submit('fixture','test only',str(root))
             token=store.claim(job,'orchid-service')
-            first=attempts.prepare(job,token,'first','hash','antigravity','agy-flash-high')
+            first=attempts.prepare(job,token,'first','hash','antigravity','antigravity-configured')
             attempts.acknowledge(first['id'],token,'first-native')
             attempts.observe(first['id'],token,'awaiting_review')
             version=store.list()[0]['version']
@@ -24,7 +24,7 @@ class RetryAcceptance(unittest.TestCase):
             reviews.decide(job,secret,version,['file.txt'],checks,captured['fingerprint'],'rejected')
             reviews.retry(job,secret,store.list()[0]['version'])
             token=store.claim(job,'orchid-service')
-            second=attempts.prepare(job,token,'second','hash','antigravity','agy-flash-high')
+            second=attempts.prepare(job,token,'second','hash','antigravity','antigravity-configured')
             attempts.acknowledge(second['id'],token,'second-native')
             attempts.observe(second['id'],token,'failed')
             # Ownership tokens, not wall-clock ordering, identify the current generation.

@@ -290,29 +290,29 @@ class TestEligibleRoutes(unittest.TestCase):
         eligible = eligible_routes(routes, ["r1", "r2"], "code", self.now)
         self.assertEqual([r["id"] for r in eligible], ["r2"])
 
-    def test_strict_antigravity_model_pin(self):
+    def test_configured_antigravity_models_remain_eligible(self):
         q = normalize_quota(20.0, 10080, resets_at=1000.0, checked_at=self.fresh_checked, scope_id="s")
         h = {"identity_verified": True, "availability": "available", "checked_at": self.fresh_checked, "quota": q}
 
         routes = [
-            {"id": "ag-pinned", "provider": "antigravity", "model": "gemini-3.8-flash-high", "capabilities": ["fast"],
+            {"id": "ag-primary", "provider": "antigravity", "model": "configured-model-a", "capabilities": ["fast"],
              "health": h, "priority": 1, "quota_scope_id": "s"},
-            {"id": "ag-pro", "provider": "antigravity", "model": "gemini-1.5-pro", "capabilities": ["fast"],
+            {"id": "ag-secondary", "provider": "antigravity", "model": "configured-model-b", "capabilities": ["fast"],
              "health": h, "priority": 2, "quota_scope_id": "s"},
-            {"id": "ag-flash", "provider": "antigravity", "model": "gemini-3.8-flash", "capabilities": ["fast"],
+            {"id": "ag-tertiary", "provider": "antigravity", "model": "configured-model-c", "capabilities": ["fast"],
              "health": h, "priority": 3, "quota_scope_id": "s"},
             {"id": "claude-model", "provider": "claude", "model": "claude-3-7-sonnet", "capabilities": ["fast"],
              "health": h, "priority": 4, "quota_scope_id": "s"},
             {"id": "codex-model", "provider": "codex", "model": "custom-gpt-model", "capabilities": ["fast"],
              "health": h, "priority": 5, "quota_scope_id": "s"},
         ]
-        allowed = ["ag-pinned", "ag-pro", "ag-flash", "claude-model", "codex-model"]
+        allowed = ["ag-primary", "ag-secondary", "ag-tertiary", "claude-model", "codex-model"]
         eligible = eligible_routes(routes, allowed, "fast", self.now)
         eligible_ids = [r["id"] for r in eligible]
 
-        self.assertIn("ag-pinned", eligible_ids)
-        self.assertNotIn("ag-pro", eligible_ids)
-        self.assertNotIn("ag-flash", eligible_ids)
+        self.assertIn("ag-primary", eligible_ids)
+        self.assertIn("ag-secondary", eligible_ids)
+        self.assertIn("ag-tertiary", eligible_ids)
         self.assertIn("claude-model", eligible_ids)
         self.assertIn("codex-model", eligible_ids)
 

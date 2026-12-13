@@ -23,6 +23,12 @@ Orchid defines a versioned presentation and action contract for agent-hosted int
 - Embed Prism's structured screens and typed actions in compatible MCP Apps hosts.
 - Integrate Codex, Claude Code, or Antigravity through the included runtime adapters when those runtimes are installed and explicitly configured.
 
+## Configure provider routes
+
+Provider model identifiers are selected by the user. Set `PRISM_CODEX_MODEL`, `PRISM_CLAUDE_MODEL`, and/or `PRISM_ANTIGRAVITY_MODEL` in the service environment; default route records stay disabled until a model is configured. Codex and Antigravity executables can be set with `PRISM_CODEX_EXECUTABLE` and `PRISM_ANTIGRAVITY_EXECUTABLE`. Provider profiles default under `~/.config/orchid/provider-profiles/` and can be overridden with `PRISM_CODEX_PROFILE`, `PRISM_CLAUDE_PROFILE`, `PRISM_CLAUDE_SECURE_PROFILE`, and `PRISM_ANTIGRAVITY_PROFILE`.
+
+Legacy quota checks use an injected native probe or an explicitly configured bridge (`PRISM_CODEX_HEALTH_BRIDGE` / `PRISM_CLAUDE_HEALTH_BRIDGE`). Antigravity health requires an injected native probe. No local wrapper or model catalog is assumed.
+
 ## Run locally
 
 Requirements: Python 3.11 or newer. The core service and tests use the Python standard library. The MCP host bridge additionally needs the Python `mcp` SDK in the interpreter used by the host.
@@ -44,7 +50,7 @@ PRISM_SERVICE_STATE_DIR="$STATE_DIR" python3 orchid_mcp.py --product prism
 
 MCP clients generally expect a command and argument array rather than a shell command; use the absolute path to this checkout's `orchid_mcp.py` and set `PRISM_SERVICE_STATE_DIR` in the host's environment. Then call `prism_catalog` to select a project and `prism_open` to open its local conversation UI. The UI is served only to the local machine by the service.
 
-For the portable foreground CLI, run `python3 prism_cli.py --help`. The macOS packaging tools can stage a user LaunchAgent and URL handler for review; they do not activate a service themselves. Read their `--help` output before using them.
+For the portable foreground CLI, run `python3 prism_cli.py --help`. `packaging/install-local-service.py` and `packaging/install-prism.py` stage a user LaunchAgent and URL handler for review; they do not activate a service themselves. Read their `--help` output before using them.
 
 ## Checks
 
@@ -56,11 +62,11 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -q
 
 The suite uses synthetic fixtures and local temporary directories. Browser-driven checks requiring Playwright and checks against real native providers are not part of this package's default offline suite.
 
-A clean-home run discovered 965 tests with six skips and no failures. The optional external GPT CLI tests require a separately installed helper. The run emitted SQLite resource warnings.
+The current Python discovery run executed 966 tests with six skips. The optional quota bridge integration suite is skipped unless `PRISM_CODEX_QUOTA_TEST_MODULE` points to its module file. Two Node tests can be run with `node --test test_gateway_client_timeline.mjs test_ui_event_refresh.mjs`.
 
 ## Credits and scope
 
-Credits: Orchid + Prism project contributors. The UI examples in `assets/` come from the Orchid-Prism studio project and depict synthetic contract or monitor data. Product code, native adapters, migrations, tests, and packaging sources are included in this standalone package.
+Credits: Orchid + Prism project contributors. The watchdog's recovery concepts were informed by Paperclip (MIT, Copyright (c) 2025 Paperclip AI); Prism uses its own task policy and does not inherit Paperclip's watchdog authority. The UI examples in `assets/` come from the Orchid-Prism studio project and depict synthetic contract or monitor data. Product code, native adapters, migrations, tests, and packaging sources are included in this standalone package.
 
 This is local-first software. It does not include credentials, user conversations, production workspaces, provider snapshots, or a ready-to-use dispatch policy. Native provider execution, account access, remote GitHub operations, and host-side embedded UI rendering depend on external runtimes, user configuration, and host support. Offline tests do not establish acceptance against a live agent host.
 

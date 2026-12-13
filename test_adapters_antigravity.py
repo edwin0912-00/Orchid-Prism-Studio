@@ -12,7 +12,6 @@ from adapters.antigravity import (
     REASON_RUN_FAILED,
     REASON_TIMED_OUT,
     REQUIRED_EFFORT,
-    REQUIRED_MODEL,
     VALID_STATES,
     build_command,
     classify_result,
@@ -23,23 +22,15 @@ class TestBuildCommand(unittest.TestCase):
     """Test validation and command-line construction in build_command."""
 
     def setUp(self):
-        self.executable = "/opt/prism-fixtures/bin/agy-work"
+        self.executable = "/opt/prism-fixtures/bin/provider-runtime"
         self.workspace = "/tmp/prism-test-project"
         self.prompt_file = "/tmp/prism-prompt.txt"
-        self.model = REQUIRED_MODEL
+        self.model = "example-antigravity-model"
         self.effort = REQUIRED_EFFORT
 
-    def test_strict_flash_high_pin(self):
-        """Model != 'gemini-3.8-flash-high' must raise ValueError."""
-        invalid_models = [
-            "gemini-2.5-flash",
-            "gemini-3.8-pro",
-            "gpt-4o",
-            "claude-3-5-sonnet",
-            "gemini-3.8-flash",
-            "",
-            "   ",
-        ]
+    def test_model_is_explicit_and_safe(self):
+        """A configured model is passed through; an empty or unsafe one is rejected."""
+        invalid_models = ["", "   ", "model\nother", "model\0other"]
         for model in invalid_models:
             with self.subTest(model=model):
                 with self.assertRaises(ValueError):
@@ -50,6 +41,16 @@ class TestBuildCommand(unittest.TestCase):
                         workspace=self.workspace,
                         prompt_file=self.prompt_file,
                     )
+
+    def test_configured_model_is_passed_through(self):
+        cmd = build_command(
+            executable=self.executable,
+            model="custom-configured-model",
+            effort=self.effort,
+            workspace=self.workspace,
+            prompt_file=self.prompt_file,
+        )
+        self.assertEqual(cmd[cmd.index("--model") + 1], "custom-configured-model")
 
     def test_strict_effort_pin(self):
         """Effort != 'high' must raise ValueError."""
@@ -200,7 +201,7 @@ class TestBuildCommand(unittest.TestCase):
                     )
 
     def test_start_command_argv_structure(self):
-        """Start command argv has start, --workspace, --prompt-file, --model gemini-3.8-flash-high, --agents 1."""
+        """Start command argv has start, --workspace, --prompt-file, --model example-antigravity-model, --agents 1."""
         cmd = build_command(
             executable=self.executable,
             model=self.model,
@@ -217,7 +218,7 @@ class TestBuildCommand(unittest.TestCase):
             "--prompt-file",
             self.prompt_file,
             "--model",
-            "gemini-3.8-flash-high",
+            "example-antigravity-model",
             "--agents",
             "1",
         ]
@@ -282,7 +283,7 @@ class TestClassifyResult(unittest.TestCase):
 
     def test_root_probe_4_start_ack_running_reports_no_model_observed(self):
         """Probe 4 regression: start ack requested model must NOT be reported as model_observed."""
-        stdout_json = '{"status":"running","model":"gemini-3.8-flash-high","run_id":"demo"}'
+        stdout_json = '{"status":"running","model":"example-antigravity-model","run_id":"demo"}'
         res = classify_result(returncode=0, stdout=stdout_json, stderr="")
         self.assertEqual(res["state"], "needs_reconcile")
         self.assertEqual(res["session_id"], "demo")
@@ -295,7 +296,7 @@ class TestClassifyResult(unittest.TestCase):
             with self.subTest(status=st):
                 payload = json.dumps({
                     "status": st,
-                    "model": "gemini-3.8-flash-high",
+                    "model": "example-antigravity-model",
                     "run_id": "run-ack-100",
                 })
                 res = classify_result(returncode=0, stdout=payload, stderr="")
@@ -311,13 +312,13 @@ class TestClassifyResult(unittest.TestCase):
                 payload = json.dumps({
                     "status": st,
                     "run_id": "run-term-200",
-                    "actual_model": "gemini-3.8-flash-high",
+                    "actual_model": "example-antigravity-model",
                     "reason": "All tasks finished cleanly",
                 })
                 res = classify_result(returncode=0, stdout=payload, stderr="")
                 self.assertEqual(res["state"], "awaiting_review")
                 self.assertEqual(res["session_id"], "run-term-200")
-                self.assertEqual(res["model_observed"], "gemini-3.8-flash-high")
+                self.assertEqual(res["model_observed"], "example-antigravity-model")
                 self.assertEqual(res["reason"], REASON_AWAITING_REVIEW)
 
     def test_inconsistent_terminal_signal_fails(self):
@@ -381,7 +382,7 @@ class TestClassifyResult(unittest.TestCase):
             "HTTP 429 Too Many Requests: quota exceeded",
             "Error: quota exhausted for current billing cycle",
             "Rate limit exceeded: 60 requests per minute allowed",
-            "Resource exhausted: out of quota for gemini-3.8-flash-high",
+            "Resource exhausted: out of quota for example-antigravity-model",
             "Insufficient quota to complete request",
         ]
         for err in quota_stderrs:
@@ -402,7 +403,7 @@ class TestClassifyResult(unittest.TestCase):
         partial_stdout = json.dumps({
             "status": "running",
             "run_id": "run-timeout-500",
-            "model": "gemini-3.8-flash-high",
+            "model": "example-antigravity-model",
         })
         res2 = classify_result(
             returncode=None,
@@ -419,7 +420,7 @@ class TestClassifyResult(unittest.TestCase):
         partial_stdout_explicit = json.dumps({
             "status": "completed",
             "run_id": "run-timeout-501",
-            "model_observed": "gemini-3.8-flash-high",
+            "model_observed": "example-antigravity-model",
         })
         res3 = classify_result(
             returncode=None,
@@ -429,7 +430,7 @@ class TestClassifyResult(unittest.TestCase):
         )
         self.assertEqual(res3["state"], "needs_reconcile")
         self.assertEqual(res3["session_id"], "run-timeout-501")
-        self.assertEqual(res3["model_observed"], "gemini-3.8-flash-high")
+        self.assertEqual(res3["model_observed"], "example-antigravity-model")
         self.assertEqual(res3["reason"], REASON_TIMED_OUT)
 
     def test_strict_json_malformed_text_with_success_substring_fails(self):
@@ -468,18 +469,18 @@ class TestClassifyResult(unittest.TestCase):
         payload = json.dumps({
             "status": "completed",
             "run_id": "run-explicit-model",
-            "model_observed": "gemini-3.8-flash-high",
+            "model_observed": "example-antigravity-model",
         })
         res = classify_result(returncode=0, stdout=payload, stderr="")
-        self.assertEqual(res["model_observed"], "gemini-3.8-flash-high")
+        self.assertEqual(res["model_observed"], "example-antigravity-model")
 
         payload2 = json.dumps({
             "status": "completed",
             "run_id": "run-actual-model",
-            "actual_model": "gemini-3.8-flash-high",
+            "actual_model": "example-antigravity-model",
         })
         res2 = classify_result(returncode=0, stdout=payload2, stderr="")
-        self.assertEqual(res2["model_observed"], "gemini-3.8-flash-high")
+        self.assertEqual(res2["model_observed"], "example-antigravity-model")
 
     def test_ordinary_prose_containing_token_or_limit(self):
         """Ordinary prose/test output containing words 'token' or 'limit' does NOT trigger auth/quota states."""
@@ -512,12 +513,12 @@ class TestClassifyResult(unittest.TestCase):
         jsonl = (
             '{"type": "init", "run_id": "run-jsonl-1"}\n'
             '{"type": "status", "status": "running"}\n'
-            '{"type": "result", "status": "completed", "actual_model": "gemini-3.8-flash-high"}\n'
+            '{"type": "result", "status": "completed", "actual_model": "example-antigravity-model"}\n'
         )
         res = classify_result(returncode=0, stdout=jsonl, stderr="")
         self.assertEqual(res["state"], "awaiting_review")
         self.assertEqual(res["session_id"], "run-jsonl-1")
-        self.assertEqual(res["model_observed"], "gemini-3.8-flash-high")
+        self.assertEqual(res["model_observed"], "example-antigravity-model")
         self.assertEqual(res["reason"], REASON_AWAITING_REVIEW)
 
     def test_fixed_bounded_reasons_no_raw_stdout_copied(self):

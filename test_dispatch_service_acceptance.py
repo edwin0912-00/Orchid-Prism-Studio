@@ -24,7 +24,7 @@ class DispatchServiceAcceptance(unittest.TestCase):
                 if action == 'status': payload['status'] = 'completed'
                 if action == 'result': payload.update(status='completed', result='verified fixture response', error=None)
                 return subprocess.CompletedProcess(argv, 0, json.dumps(payload), '')
-            policy = {'enabled': True, 'monitor_enabled': False, 'executable': '/bin/echo', 'model': 'gemini-3.8-flash-high',
+            policy = {'enabled': True, 'monitor_enabled': False, 'executable': '/bin/echo', 'model': 'example-antigravity-model',
                       'health': {'identity_verified': True, 'availability': 'available', 'checked_at': now,
                                  'quota': normalize_quota(10, 10080, now+3600, now, 'fixture')}}
             server = make_server(root, policy, runner)

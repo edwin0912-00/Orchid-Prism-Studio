@@ -82,7 +82,7 @@ class ServiceTests(unittest.TestCase):
         self.server.shutdown(); self.thread.join(); self.server.server_close()
         route = {
             'id': 'explicit-route', 'provider': 'codex', 'executable': '/bin/echo',
-            'profile': '/tmp/explicit-profile', 'model': 'gpt-5.6-luna',
+            'profile': '/tmp/explicit-profile', 'model': 'example-codex-model-a',
             'effort': 'medium', 'enabled': False, 'capabilities': ['read'],
         }
         self.server = make_server(

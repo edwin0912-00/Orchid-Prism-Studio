@@ -1,11 +1,20 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+import os
 
 from fanout import build_fanout_manifest, validate_manifest
 
 
 class FanoutAcceptance(unittest.TestCase):
+    def setUp(self):
+        self.model_env = patch.dict(os.environ, {"PRISM_ANTIGRAVITY_MODEL": "example-antigravity-model"})
+        self.model_env.start()
+
+    def tearDown(self):
+        self.model_env.stop()
+
     def task(self, index):
         return {'id':f't{index:03d}','prompt':'fixture','owned_paths':[f'src/{index}.py'],'checks':[['python3','-m','unittest']],'depends_on':[]}
 

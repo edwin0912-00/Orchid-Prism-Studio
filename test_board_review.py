@@ -442,7 +442,7 @@ class TestBoardReview(unittest.TestCase):
         good_ids = [
             "chair-1",
             "advisor_2",
-            "codex-luna-3",
+            "codex-configured-3",
             "gemini_3_8_flash",
             "A1",
         ]

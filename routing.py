@@ -10,10 +10,9 @@ This module implements select_route(routes, request, now, max_age=60) with:
    5. health is fresh and ready
    6. nonempty matching quota_scope_id (with shared scope exhaustion)
    7. explicit model_lock
-3. Strict Antigravity model pinning (gemini-3.8-flash-high)
-4. Deterministic priority and route ID tie-breaking
-5. Structured, non-secret exclusion reporting
-6. Pure function guarantee: zero side effects, no provider/network calls
+3. Deterministic priority and route ID tie-breaking
+4. Structured, non-secret exclusion reporting
+5. Pure function guarantee: zero side effects, no provider/network calls
 """
 
 import math
@@ -395,18 +394,6 @@ def select_route(
                 "provider": provider,
                 "reason": "quota_scope_exhausted",
                 "detail": f"Shared quota scope '{r_scope}' is exhausted by a candidate sharing this scope",
-            })
-            continue
-
-        # Antigravity provider invariant: must use exactly gemini-3.8-flash-high
-        if provider == "antigravity" and r.get("model") != "gemini-3.8-flash-high":
-            exclusions.append({
-                "route_id": route_id,
-                "provider": provider,
-                "reason": "antigravity_model_requirement",
-                "detail": (
-                    f"Antigravity routes must use exactly 'gemini-3.8-flash-high', got '{r.get('model')}'"
-                ),
             })
             continue
 

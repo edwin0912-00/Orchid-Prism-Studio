@@ -12,7 +12,7 @@ from routing import JevDecisionAdapter
 from worker_evidence import WorkerEvidence
 
 
-def _route(route_id, *, priority=1, pool=None, project="project-a", model="gpt-5.6-luna", effort="medium"):
+def _route(route_id, *, priority=1, pool=None, project="project-a", model="example-codex-model-a", effort="medium"):
     value = {
         "id": route_id, "provider": "codex", "model": model, "effort": effort,
         "priority": priority, "capabilities": ["code"], "permissions": ["read"],
@@ -34,7 +34,7 @@ def _probe(route, *, account="account-a", usage=True, profile=None, checked_at=1
         value["raw_usage"] = {
             "source": "native-rate-limits", "accountId": account, "ordinaryUsageAllowed": True,
             "rateLimitsByLimitId": {"codex": {
-                "normalModelSlug": "gpt-5.6-luna",
+                "normalModelSlug": "example-codex-model-a",
                 "primary": {"windowDurationMins": 10080, "usedPercent": 20, "resetsAt": 1000},
                 "secondary": {"windowDurationMins": 60, "usedPercent": 10, "resetsAt": 200},
             }},
@@ -44,12 +44,12 @@ def _probe(route, *, account="account-a", usage=True, profile=None, checked_at=1
 
 class RouteCatalogTests(unittest.TestCase):
     def test_account_catalog_excludes_unlisted_model_before_route_selection(self):
-        blocked = _route('six', model='gpt-6-luna')
-        listed = _route('five', model='gpt-5.6-luna')
+        blocked = _route('six', model='example-codex-model-not-listed')
+        listed = _route('five', model='example-codex-model-a')
 
         def probe(route):
             value = _probe(route)
-            value['available_models'] = ['gpt-5.6-luna']
+            value['available_models'] = ['example-codex-model-a']
             value['model_access'] = 'listed' if route['id'] == 'five' else 'not_listed'
             if route['id'] == 'six':
                 value['availability'] = 'unavailable'
@@ -142,7 +142,7 @@ class RouteCatalogTests(unittest.TestCase):
             attempts.acknowledge(prepared["id"], token, native_handle={
                 "runtime": "codex", "profile": "/profiles/busy", "workspace": str(root),
                 "native_session_id": "thread-busy", "thread_id": "thread-busy", "turn_id": "turn-busy",
-                "model": "gpt-5.6-luna", "effort": "medium",
+                "model": "example-codex-model-a", "effort": "medium",
                 "account_pool_id": "codex:account:" + hashlib.sha256(
                     b"codex\0native-rate-limits\0busy"
                 ).hexdigest(),
@@ -162,7 +162,7 @@ class RouteCatalogTests(unittest.TestCase):
             route = _route("local")
             WorkerEvidence(store).record({
                 "source_url": "local://accepted", "source_hash": "e" * 64,
-                "route_id": "local", "model": "gpt-5.6-luna", "effort": "medium", "local": True,
+                "route_id": "local", "model": "example-codex-model-a", "effort": "medium", "local": True,
                 "accepted_count": 1, "failed_count": 2,
             })
             catalog = RouteCatalog(store, [route], lambda _: _probe(route), {})
@@ -172,7 +172,7 @@ class RouteCatalogTests(unittest.TestCase):
             self.assertEqual(result["route_id"], "local")
             evidence = result["route"]["worker_evidence"]
             self.assertEqual([(row["accepted_count"], row["failed_count"]) for row in evidence], [(1, 2)])
-            self.assertEqual(evidence[0]["model"], "gpt-5.6-luna")
+            self.assertEqual(evidence[0]["model"], "example-codex-model-a")
             self.assertEqual(evidence[0]["effort"], "medium")
             self.assertNotIn("quality_score", result["route"])
             self.assertNotIn("cost", result["route"])

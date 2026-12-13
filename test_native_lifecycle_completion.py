@@ -19,7 +19,7 @@ from attempts import Attempts
 
 
 class CodexRPCFixture:
-    def __init__(self, *, v2_limits=False, models=('gpt-5.6-luna',)) -> None:
+    def __init__(self, *, v2_limits=False, models=('example-codex-model-a',)) -> None:
         self.calls: list[tuple[list[str], dict]] = []
         self.v2_limits = v2_limits
         self.models = models
@@ -51,12 +51,12 @@ class CodexRPCFixture:
                 responses.append({"jsonrpc": "2.0", "id": message["id"], "result": {"serverInfo": {"name": "codex"}}})
             elif method == "thread/start":
                 self.workspace = message['params']['cwd']
-                responses.append({"jsonrpc": "2.0", "id": message["id"], "result": {"model": "gpt-5.6-luna", "modelProvider": "openai", "thread": {"id": self.thread_id}}})
+                responses.append({"jsonrpc": "2.0", "id": message["id"], "result": {"model": "example-codex-model-a", "modelProvider": "openai", "thread": {"id": self.thread_id}}})
             elif method == "thread/resume":
-                responses.append({"jsonrpc": "2.0", "id": message["id"], "result": {"model": "gpt-5.6-luna", "modelProvider": "openai", "thread": {"id": self.thread_id}}})
+                responses.append({"jsonrpc": "2.0", "id": message["id"], "result": {"model": "example-codex-model-a", "modelProvider": "openai", "thread": {"id": self.thread_id}}})
             elif method == "thread/read":
                 responses.append({"jsonrpc": "2.0", "id": message["id"], "result": {'thread': {
-                    'id': self.thread_id, 'cwd': self.workspace, 'modelProvider': 'openai', 'model': 'gpt-5.6-luna',
+                    'id': self.thread_id, 'cwd': self.workspace, 'modelProvider': 'openai', 'model': 'example-codex-model-a',
                     'turns': [{'id': self.turn_id, 'status': self.status, 'items': []}]}}})
             elif method == "turn/start":
                 responses.append({"jsonrpc": "2.0", "id": message["id"], "result": {"turn": {"id": self.turn_id, "status": "inProgress"}}})
@@ -66,7 +66,7 @@ class CodexRPCFixture:
             elif method == "account/read":
                 responses.append({"jsonrpc": "2.0", "id": message["id"], "result": {"requiresOpenaiAuth": False, "account": {"type": "chatgpt", "planType": "pro", "email": "fixture@example.invalid"}}})
             elif method == "account/rateLimits/read":
-                limits = ({"rateLimitsByLimitId": {"codex": {"normalModelSlug": "gpt-5.6-luna",
+                limits = ({"rateLimitsByLimitId": {"codex": {"normalModelSlug": "example-codex-model-a",
                            "primary": {"windowDurationMins": 300, "usedPercent": 10},
                            "secondary": {"windowDurationMins": 10080, "usedPercent": 60}}}}
                           if self.v2_limits else
@@ -108,7 +108,7 @@ class PartialCodexReadFixture:
                 responses.append({"method": "thread/started", "params": {"thread": {"id": "foreign-thread"}}})
                 responses.append({"jsonrpc": "2.0", "id": message["id"], "result": {"thread": {
                     "id": self.thread_id, "cwd": self.workspace, "modelProvider": "openai",
-                    "model": "gpt-5.6-luna", "turns": turns}}})
+                    "model": "example-codex-model-a", "turns": turns}}})
         return subprocess.CompletedProcess(argv, 0, "\n".join(json.dumps(item) for item in responses) + "\n", "")
 
 
@@ -118,13 +118,13 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             runner = PartialCodexReadFixture(directory, prompt)
             runtime = NativeRuntime({
-                "id": "codex-luna", "provider": "codex", "executable": "/bin/codex",
-                "profile": "/tmp/codex", "model": "gpt-5.6-luna", "effort": "medium",
+                "id": "codex-configured", "provider": "codex", "executable": "/bin/codex",
+                "profile": "/tmp/codex", "model": "example-codex-model-a", "effort": "medium",
                 "enabled": True, "daemon_socket": "/tmp/codex.sock",
             }, runner=runner)
             handle = runtime.recover_codex_partial({
                 "runtime": "codex", "profile": "/tmp/codex", "workspace": directory,
-                "route_id": "codex-luna", "thread_id": runner.thread_id,
+                "route_id": "codex-configured", "thread_id": runner.thread_id,
                 "native_session_id": runner.thread_id, "read_only": True,
             }, prompt_hash=hashlib.sha256(prompt.encode()).hexdigest(),
                 client_user_message_id="cmd-recover", expected_thread_id=runner.thread_id)
@@ -144,8 +144,8 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             runner = PartialCodexReadFixture(directory, prompt, ambiguous=True)
             runtime = NativeRuntime({
-                "id": "codex-luna", "provider": "codex", "executable": "/bin/codex",
-                "profile": "/tmp/codex", "model": "gpt-5.6-luna", "effort": "medium",
+                "id": "codex-configured", "provider": "codex", "executable": "/bin/codex",
+                "profile": "/tmp/codex", "model": "example-codex-model-a", "effort": "medium",
                 "enabled": True, "daemon_socket": "/tmp/codex.sock",
             }, runner=runner)
             self.assertIsNone(runtime.recover_codex_partial(
@@ -160,8 +160,8 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
             state = Path(directory) / "state"
             (state / "native-commands").mkdir(parents=True)
             runtime = NativeRuntime({
-                "id": "codex-luna", "provider": "codex", "executable": "/bin/codex",
-                "profile": "/tmp/codex", "model": "gpt-5.6-luna", "effort": "medium",
+                "id": "codex-configured", "provider": "codex", "executable": "/bin/codex",
+                "profile": "/tmp/codex", "model": "example-codex-model-a", "effort": "medium",
                 "state_dir": str(state), "version": "0.155.0", "executable_sha256": "a" * 64,
             }, runner=lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 0, "", ""))
             runtime._journal(DispatchPacket("cmd-journal", "attempt", directory, "recover me", True),
@@ -170,7 +170,7 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
             self.assertEqual(journal["prompt_hash"], hashlib.sha256(b"recover me").hexdigest())
             self.assertTrue(journal["read_only"])
             self.assertEqual(journal["client_user_message_id"], "cmd-journal")
-            self.assertEqual(journal["route_pins"]["model"], "gpt-5.6-luna")
+            self.assertEqual(journal["route_pins"]["model"], "example-codex-model-a")
 
     def test_dispatcher_partial_codex_journal_recovery_returns_verified_handle(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -178,12 +178,12 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
             journal_dir = root / "native-commands"
             journal_dir.mkdir()
             thread_id = "01a0c788-aebf-7181-abb3-2419de536875"
-            partial = {"runtime": "codex", "route_id": "codex-luna", "profile": "/tmp/codex",
+            partial = {"runtime": "codex", "route_id": "codex-configured", "profile": "/tmp/codex",
                        "workspace": str(root), "thread_id": thread_id, "native_session_id": thread_id,
-                       "requested_model": "gpt-5.6-luna", "read_only": True}
+                       "requested_model": "example-codex-model-a", "read_only": True}
             (journal_dir / "cmd-partial.json").write_text(json.dumps({
                 "command_id": "cmd-partial", "attempt_id": "attempt-partial",
-                "phase": "resume_identity_unverified", "route_id": "codex-luna",
+                "phase": "resume_identity_unverified", "route_id": "codex-configured",
                 "workspace": str(root), "prompt_hash": hashlib.sha256(b"recover").hexdigest(),
                 "client_user_message_id": "cmd-partial", "handle": partial,
             }))
@@ -199,9 +199,9 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
 
             dispatcher = Dispatcher.__new__(Dispatcher)
             dispatcher.state_dir = root
-            dispatcher.routes = {"codex-luna": {"id": "codex-luna", "provider": "codex",
+            dispatcher.routes = {"codex-configured": {"id": "codex-configured", "provider": "codex",
                                                   "runtime": "codex", "executable": "/bin/codex",
-                                                  "profile": "/tmp/codex", "model": "gpt-5.6-luna",
+                                                  "profile": "/tmp/codex", "model": "example-codex-model-a",
                                                   "effort": "medium", "trusted": True,
                                                   "autostart_allowed": True, "enabled": True}}
             dispatcher.policy = {}
@@ -213,7 +213,7 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
                             "owner_daemon_id": "daemon-1"}}})()
             dispatcher.command_ledger = type("Ledger", (), {"get": lambda self, _id: {"handle": None}})()
             recovered = dispatcher.recovery_handle({"id": "attempt-partial", "command_id": "cmd-partial",
-                                                    "session_ref": "session", "route_id": "codex-luna", "runtime": "codex"})
+                                                    "session_ref": "session", "route_id": "codex-configured", "runtime": "codex"})
             self.assertEqual(recovered["turn_id"], "turn-recovered")
             self.assertEqual(recovered["thread_id"], thread_id)
             self.assertTrue(recovered["read_only"])
@@ -228,10 +228,10 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
             with dispatcher.store.connect() as db:
                 db.execute('''INSERT INTO attempts
                     (id,job_id,request_key,request_hash,runtime,route_id,owner_token,state,created_at,updated_at,session_ref)
-                    VALUES ('previous',?,'previous','hash','codex','codex-luna','owner','awaiting_review',1,1,?)''',
+                    VALUES ('previous',?,'previous','hash','codex','codex-configured','owner','awaiting_review',1,1,?)''',
                     (job, retained['id']))
             pending = {'id': 'attempt-partial', 'job_id': job, 'command_id': 'cmd-partial',
-                       'session_ref': None, 'route_id': 'codex-luna', 'runtime': 'codex'}
+                       'session_ref': None, 'route_id': 'codex-configured', 'runtime': 'codex'}
             recovered = dispatcher.recovery_handle(pending)
             self.assertEqual(recovered['account_pool_id'], 'acct-shared')
             self.assertEqual(recovered['turn_id'], 'turn-recovered')
@@ -263,8 +263,8 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             runner = CodexRPCFixture()
             runtime = NativeRuntime({
-                "id": "codex-luna", "provider": "codex", "executable": "/bin/codex",
-                "profile": "/tmp/codex-profile", "model": "gpt-5.6-luna", "effort": "medium",
+                "id": "codex-configured", "provider": "codex", "executable": "/bin/codex",
+                "profile": "/tmp/codex-profile", "model": "example-codex-model-a", "effort": "medium",
                 "enabled": True, "daemon_socket": "/tmp/codex.sock", "owner_daemon_id": None,
             }, runner=runner)
             receipt = runtime.start({"command_id": "cmd", "attempt_id": "attempt", "workspace": directory, "prompt": "read only\nproject context"})
@@ -286,8 +286,8 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
             runner = CodexRPCFixture()
             runner.workspace = directory
             runtime = NativeRuntime({
-                "id": "codex-luna", "provider": "codex", "executable": "/bin/codex",
-                "profile": "/tmp/codex-profile", "model": "gpt-5.6-luna", "effort": "medium",
+                "id": "codex-configured", "provider": "codex", "executable": "/bin/codex",
+                "profile": "/tmp/codex-profile", "model": "example-codex-model-a", "effort": "medium",
                 "enabled": True, "daemon_socket": "/tmp/codex.sock",
             }, runner=runner)
             handle = {"runtime": "codex", "profile": "/tmp/codex-profile", "workspace": directory,
@@ -302,8 +302,8 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             runner = CodexRPCFixture()
             runtime = NativeRuntime({
-                "id": "codex-luna", "provider": "codex", "executable": "/bin/codex",
-                "profile": "/tmp/codex-profile", "model": "gpt-5.6-luna", "effort": "medium", "enabled": True,
+                "id": "codex-configured", "provider": "codex", "executable": "/bin/codex",
+                "profile": "/tmp/codex-profile", "model": "example-codex-model-a", "effort": "medium", "enabled": True,
             }, runner=runner)
             probe = runtime.probe()
             self.assertTrue(probe["identity_verified"])
@@ -316,8 +316,8 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
         from provider_health import collect
         runner = CodexRPCFixture(v2_limits=True)
         runtime = NativeRuntime({
-            "id": "codex-luna", "provider": "codex", "executable": "/bin/codex",
-            "profile": "/tmp/codex-profile", "model": "gpt-5.6-luna", "effort": "medium", "enabled": True,
+            "id": "codex-configured", "provider": "codex", "executable": "/bin/codex",
+            "profile": "/tmp/codex-profile", "model": "example-codex-model-a", "effort": "medium", "enabled": True,
         }, runner=runner)
         probe = runtime.probe()
         self.assertEqual(len(probe["raw_usage"]["windows"]), 2)
@@ -329,10 +329,10 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
 
     def test_codex_account_catalog_blocks_unlisted_exact_model_before_start(self):
         from provider_health import collect
-        runner = CodexRPCFixture(v2_limits=True, models=('gpt-6-astra', 'gpt-5.6-luna'))
+        runner = CodexRPCFixture(v2_limits=True, models=('example-codex-model-b', 'example-codex-model-a'))
         runtime = NativeRuntime({
-            'id': 'codex-six-luna', 'provider': 'codex', 'executable': '/bin/codex',
-            'profile': '/tmp/codex-profile', 'model': 'gpt-6-luna', 'effort': 'medium',
+            'id': 'codex-six-primary', 'provider': 'codex', 'executable': '/bin/codex',
+            'profile': '/tmp/codex-profile', 'model': 'example-codex-model-not-listed', 'effort': 'medium',
             'enabled': True,
         }, runner=runner)
         probe = runtime.probe()
@@ -349,8 +349,8 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
         from provider_health import collect
         runner = CodexRPCFixture(v2_limits=True, models=None)
         runtime = NativeRuntime({
-            'id': 'codex-six-luna', 'provider': 'codex', 'executable': '/bin/codex',
-            'profile': '/tmp/codex-profile', 'model': 'gpt-6-luna', 'effort': 'medium',
+            'id': 'codex-six-primary', 'provider': 'codex', 'executable': '/bin/codex',
+            'profile': '/tmp/codex-profile', 'model': 'example-codex-model-not-listed', 'effort': 'medium',
             'enabled': True,
         }, runner=runner)
         probe = runtime.probe()
@@ -423,8 +423,8 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             runtime = NativeRuntime({
-                "id": "codex-luna", "provider": "codex", "executable": "/bin/codex",
-                "profile": "/tmp/codex-profile", "model": "gpt-5.6-luna", "effort": "medium", "enabled": True,
+                "id": "codex-configured", "provider": "codex", "executable": "/bin/codex",
+                "profile": "/tmp/codex-profile", "model": "example-codex-model-a", "effort": "medium", "enabled": True,
             }, runner=runner)
             receipt = runtime.start({"command_id": "cmd", "attempt_id": "attempt", "workspace": directory, "prompt": "x"})
             self.assertEqual(receipt["state"], "needs_reconcile")
@@ -536,7 +536,7 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
             job = store.submit("preflight", "fixture", directory)
             calls = []
             route = {"id": "codex", "provider": "codex", "runtime": "codex", "executable": "/bin/codex",
-                     "profile": "p", "model": "gpt-5.6-luna", "effort": "medium", "enabled": True,
+                     "profile": "p", "model": "example-codex-model-a", "effort": "medium", "enabled": True,
                      "probe_native": lambda: {"provider": "codex", "identity_verified": False, "availability": "available"}}
             dispatcher = Dispatcher(store, root, {"enabled": True, "routes": [route]},
                                     runtime_factory=lambda *_args, **_kwargs: calls.append(True))
@@ -553,7 +553,7 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
             journal = state / "native-commands"
             journal.mkdir(parents=True, mode=0o700)
             handle = {"runtime": "codex", "route_id": "codex", "profile": "/tmp/profile",
-                      "executable": "/usr/bin/python3", "requested_model": "gpt-5.6-luna",
+                      "executable": "/usr/bin/python3", "requested_model": "example-codex-model-a",
                       "native_session_id": "thread", "thread_id": "thread", "turn_id": "turn"}
             journal_file = journal / "command.json"
             journal_file.write_text(json.dumps({"command_id": "command", "phase": "turn_observed", "handle": handle}), encoding="utf-8")
@@ -576,10 +576,10 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
 
         def fake_probe(argv, **kwargs):
             probe_calls.append((list(argv), dict(kwargs)))
-            return subprocess.CompletedProcess(argv, 0, "usage: agy-work [options]\n", "")
+            return subprocess.CompletedProcess(argv, 0, "usage: provider-runtime [options]\n", "")
 
         with tempfile.TemporaryDirectory() as directory:
-            link = Path(directory) / "agy-work"
+            link = Path(directory) / "provider-runtime"
             link.symlink_to("/usr/bin/python3")
             route = {"provider": "antigravity", "executable": str(link)}
             with patch.object(dispatcher_module.subprocess, "run", side_effect=fake_probe):
@@ -642,7 +642,7 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             runtime = NativeRuntime({
                 "id": "agy", "provider": "antigravity", "executable": "/usr/bin/python3",
-                "profile": "/tmp/agy-profile", "model": "gemini-3.8-flash-high",
+                "profile": "/tmp/agy-profile", "model": "example-antigravity-model",
                 "effort": "high", "enabled": True,
             }, runner=runner)
             receipt = runtime.start({"command_id": "cmd", "attempt_id": "attempt", "workspace": directory,
@@ -670,12 +670,12 @@ class NativeLifecycleCompletionTests(unittest.TestCase):
             prepared = attempts.prepare(job, token, "agy-enrich-attempt", "hash", "antigravity", "agy")
             handle = {"runtime": "antigravity", "route_id": "agy", "profile": "/tmp/agy-profile",
                       "workspace": str(Path(directory).resolve()), "run_id": "run-1", "conversation_pending": True,
-                      "requested_model": "gemini-3.8-flash-high", "effort": "high"}
+                      "requested_model": "example-antigravity-model", "effort": "high"}
             attempts.acknowledge(prepared["id"], token, native_handle=handle)
             dispatcher = Dispatcher(store, root, {"enabled": True, "routes": [{
                 "id": "agy", "provider": "antigravity", "runtime": "antigravity",
                 "executable": "/usr/bin/python3", "profile": "/tmp/agy-profile",
-                "model": "gemini-3.8-flash-high", "effort": "high", "enabled": True,
+                "model": "example-antigravity-model", "effort": "high", "enabled": True,
             }]}, runner=lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 0, "", ""))
             observed = {**handle, "native_session_id": "conv-1", "conversation_id": "conv-1",
                         "source_uri": "antigravity://conversations/conv-1"}

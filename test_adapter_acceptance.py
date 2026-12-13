@@ -17,7 +17,7 @@ class AdapterAcceptance(unittest.TestCase):
 
     def test_codex_max_and_resume(self):
         for sid in (None, 'thread-proof'):
-            argv = codex.build_command('codex', 'gpt-6-astra', 'max', '/tmp/work', '/tmp/prompt', sid)
+            argv = codex.build_command('codex', 'example-codex-model-b', 'max', '/tmp/work', '/tmp/prompt', sid)
             self.assertIn('model_reasoning_effort="max"', argv)
             self.assertNotIn('--last', argv)
             if sid:
@@ -32,14 +32,14 @@ class AdapterAcceptance(unittest.TestCase):
             self.assertEqual(adapter.classify_result(0, json.dumps(payload), '')['state'], 'awaiting_review')
 
     def test_request_model_is_not_runtime_identity(self):
-        payload = {'status': 'running', 'model': 'gemini-3.8-flash-high', 'run_id': 'run-proof'}
+        payload = {'status': 'running', 'model': 'example-antigravity-model', 'run_id': 'run-proof'}
         result = antigravity.classify_result(0, json.dumps(payload), '')
         self.assertEqual(result['state'], 'needs_reconcile')
         self.assertIsNone(result['model_observed'])
 
     def test_completed_bridge_metadata_still_is_requested_model(self):
         result = antigravity.classify_result(0, json.dumps({
-            'status': 'completed', 'model': 'gemini-3.8-flash-high', 'result': 'report'}), '')
+            'status': 'completed', 'model': 'example-antigravity-model', 'result': 'report'}), '')
         self.assertIsNone(result['model_observed'])
 
     def test_claude_incomplete_or_contradictory_result_is_not_success(self):
@@ -49,9 +49,9 @@ class AdapterAcceptance(unittest.TestCase):
                 self.assertNotEqual(claude.classify_result(0, json.dumps(payload), '')['state'], 'awaiting_review')
 
     def test_no_shell_option_injection(self):
-        for adapter, model, effort in ((codex, 'gpt-5.6-luna', 'low'),
+        for adapter, model, effort in ((codex, 'example-codex-model-a', 'low'),
                                       (claude, 'claude-fable-5-1', 'max'),
-                                      (antigravity, 'gemini-3.8-flash-high', 'high')):
+                                      (antigravity, 'example-antigravity-model', 'high')):
             with self.assertRaises(ValueError):
                 adapter.build_command('provider', model, effort, '/tmp', '/tmp/prompt', '--last')
 

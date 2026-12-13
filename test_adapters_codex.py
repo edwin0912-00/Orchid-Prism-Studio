@@ -22,7 +22,7 @@ class CodexAdapterCommandTests(unittest.TestCase):
     def test_build_command_new_session(self):
         cmd = build_command(
             executable="codex",
-            model="gpt-5.6-luna",
+            model="example-codex-model-a",
             effort="high",
             workspace="/abs/path/to/workspace",
             prompt_file="/abs/path/to/prompt.txt",
@@ -37,7 +37,7 @@ class CodexAdapterCommandTests(unittest.TestCase):
                 "--cd",
                 "/abs/path/to/workspace",
                 "--model",
-                "gpt-5.6-luna",
+                "example-codex-model-a",
                 "-c",
                 'model_reasoning_effort="high"',
                 "-",
@@ -74,7 +74,7 @@ class CodexAdapterCommandTests(unittest.TestCase):
 
     def test_build_command_allowed_efforts(self):
         for effort in ("low", "medium", "high", "xhigh", "max", "ultra"):
-            cmd = build_command("codex", "gpt-6-astra", effort, "/abs/workspace", "/abs/prompt.txt")
+            cmd = build_command("codex", "example-codex-model-b", effort, "/abs/workspace", "/abs/prompt.txt")
             self.assertIn(f'model_reasoning_effort="{effort}"', cmd)
 
     def test_build_command_validation_rejects_empty_executable(self):
@@ -112,7 +112,7 @@ class CodexAdapterCommandTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build_command(
                     "codex",
-                    "gpt-6-astra",
+                    "example-codex-model-b",
                     "high",
                     "/abs/workspace",
                     "/abs/prompt.txt",
@@ -123,17 +123,17 @@ class CodexAdapterCommandTests(unittest.TestCase):
         bad_chars = ("\0", "\n", "\r")
         for ch in bad_chars:
             with self.assertRaises(ValueError):
-                build_command(f"codex{ch}", "gpt-6-astra", "high", "/abs/workspace", "/abs/prompt.txt")
+                build_command(f"codex{ch}", "example-codex-model-b", "high", "/abs/workspace", "/abs/prompt.txt")
             with self.assertRaises(ValueError):
                 build_command("codex", f"gpt-6{ch}astra", "high", "/abs/workspace", "/abs/prompt.txt")
             with self.assertRaises(ValueError):
-                build_command("codex", "gpt-6-astra", "high", f"/abs/work{ch}space", "/abs/prompt.txt")
+                build_command("codex", "example-codex-model-b", "high", f"/abs/work{ch}space", "/abs/prompt.txt")
             with self.assertRaises(ValueError):
-                build_command("codex", "gpt-6-astra", "high", "/abs/workspace", f"/abs/{ch}prompt.txt")
+                build_command("codex", "example-codex-model-b", "high", "/abs/workspace", f"/abs/{ch}prompt.txt")
             with self.assertRaises(ValueError):
                 build_command(
                     "codex",
-                    "gpt-6-astra",
+                    "example-codex-model-b",
                     "high",
                     "/abs/workspace",
                     "/abs/prompt.txt",
@@ -265,14 +265,14 @@ class CodexAdapterClassificationTests(unittest.TestCase):
 
     def test_classify_structured_success(self):
         stdout = (
-            json.dumps({"type": "session_configured", "session_id": "sess-101", "model": "gpt-5.6-luna"})
+            json.dumps({"type": "session_configured", "session_id": "sess-101", "model": "example-codex-model-a"})
             + "\n"
             + json.dumps({"type": "turn_complete"})
         )
         res = classify_result(returncode=0, stdout=stdout, stderr="")
         self.assertEqual(res["state"], "awaiting_review")
         self.assertEqual(res["session_id"], "sess-101")
-        self.assertEqual(res["model_observed"], "gpt-5.6-luna")
+        self.assertEqual(res["model_observed"], "example-codex-model-a")
         self.assertEqual(res["reason"], REASON_TURN_COMPLETED)
 
     def test_classify_model_evidence_absent(self):

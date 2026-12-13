@@ -219,8 +219,8 @@ class ProjectSetupTests(unittest.TestCase):
             {"id": "stream-frontend", "responsibility": "Web UI", "paths": ["frontend"]},
         ]
         routes = {
-            "stream-backend": {"provider": "codex", "model": "gpt-5.6-luna", "effort": "high"},
-            "stream-frontend": {"provider": "antigravity", "model": "gemini-3.8-flash-high", "effort": "low"},
+            "stream-backend": {"provider": "codex", "model": "example-codex-model-a", "effort": "high"},
+            "stream-frontend": {"provider": "antigravity", "model": "example-antigravity-model", "effort": "low"},
         }
 
         # First configure creates plan
@@ -301,7 +301,7 @@ class ProjectSetupTests(unittest.TestCase):
 
     def test_configure_optimistic_version(self):
         streams = [{"id": "stream-core", "responsibility": "Core", "paths": ["src"]}]
-        routes = {"stream-core": {"provider": "antigravity", "model": "gemini-3.8-flash-high", "effort": "low"}}
+        routes = {"stream-core": {"provider": "antigravity", "model": "example-antigravity-model", "effort": "low"}}
 
         # Matching expected_version=1 on new creation succeeds
         plan = self.setup.configure(
@@ -564,7 +564,7 @@ class ProjectSetupTests(unittest.TestCase):
 
         # Execute configure
         streams = [{"id": "s1", "responsibility": "code", "paths": ["code.py"]}]
-        routes = {"s1": {"provider": "antigravity", "model": "gemini-3.8-flash-high", "effort": "low"}}
+        routes = {"s1": {"provider": "antigravity", "model": "example-antigravity-model", "effort": "low"}}
         plan = self.setup.configure(
             key="proj-no-mutate",
             workspace=self.canonical_ws,
@@ -610,7 +610,7 @@ class ProjectSetupTests(unittest.TestCase):
 
     def test_store_reopen_durability(self):
         streams = [{"id": "s1", "responsibility": "module", "paths": ["mod"]}]
-        routes = {"s1": {"provider": "codex", "model": "gpt-5.6-luna", "effort": "high"}}
+        routes = {"s1": {"provider": "codex", "model": "example-codex-model-a", "effort": "high"}}
 
         original_plan = self.setup.configure(
             key="durable-proj",

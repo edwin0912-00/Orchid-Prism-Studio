@@ -15,7 +15,7 @@ class StageAcceptance(unittest.TestCase):
             for index, (provider, ready) in enumerate(zip(('codex', 'claude', 'antigravity'), flags)):
                 quota = normalize_quota(20, 10080, 1000, 100, provider)
                 routes.append({'id': provider, 'provider': provider,
-                    'model': 'gemini-3.8-flash-high' if provider == 'antigravity' else 'test-model',
+                    'model': 'example-antigravity-model' if provider == 'antigravity' else 'test-model',
                     'priority': index, 'capabilities': ['code'], 'quota_scope_id': provider,
                     'health': {'identity_verified': True, 'availability': 'available' if ready else 'unavailable',
                                'checked_at': 100, 'quota': quota}})

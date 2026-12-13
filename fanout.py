@@ -6,7 +6,7 @@ for Orchid-1 / Antigravity fanout execution.
 Key invariants:
 - Pure offline planning: zero subprocess, network, model, or provider execution.
 - Strict input validation: canonical absolute workspace, strict bounds on lanes (1..5),
-  workers_per_lane (1..20), timeout (positive int), and pinned model ('gemini-3.8-flash-high').
+  workers_per_lane (1..20), timeout (positive int), and explicitly configured model.
 - Strict task invariants: conservative unique IDs, prompts <= 16 KiB without control characters,
   nonempty disjoint relative owned_paths (no traversal, .git, or parent/child collisions),
   checks as argv arrays only (never shell strings, no shell interpreters/injection),
@@ -30,7 +30,7 @@ from typing import Any, Mapping, Sequence
 import unicodedata
 import time
 
-REQUIRED_MODEL = "gemini-3.8-flash-high"
+MODEL_ENV = "PRISM_ANTIGRAVITY_MODEL"
 DEFAULT_TIMEOUT_SECONDS = 900
 DEFAULT_WORKERS_PER_LANE = 20
 DEFAULT_MAX_ATTEMPTS = 3
@@ -276,7 +276,7 @@ def build_fanout_manifest(
     tasks: Sequence[Mapping[str, Any]],
     requested_lanes: int,
     workers_per_lane: int = DEFAULT_WORKERS_PER_LANE,
-    model: str = REQUIRED_MODEL,
+    model: str | None = None,
     max_parallel: int | None = None,
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
@@ -286,7 +286,7 @@ def build_fanout_manifest(
     - workspace: canonical absolute existing directory without symlinks.
     - requested_lanes: strict int in range 1..5.
     - workers_per_lane: strict int in range 1..20.
-    - model: pinned strictly to 'gemini-3.8-flash-high'.
+    - model: explicit argument or configured through PRISM_ANTIGRAVITY_MODEL.
     - timeout_seconds: positive strict int.
     - max_parallel: strict int in range 1..requested_lanes, defaults to requested_lanes.
     - tasks: conservative unique IDs, prompts <= 16 KiB, nonempty disjoint owned_paths,
@@ -315,8 +315,12 @@ def build_fanout_manifest(
         raise ValueError(f"workers_per_lane must be in range 1..20, got {workers_per_lane}")
 
     # 4. Validate model
-    if not isinstance(model, str) or model != REQUIRED_MODEL:
-        raise ValueError(f"model must be exactly {REQUIRED_MODEL!r}, got {model!r}")
+    if model is None:
+        model = os.environ.get(MODEL_ENV, "").strip()
+    if (not isinstance(model, str) or not model.strip() or "\0" in model
+            or "\n" in model or "\r" in model):
+        raise ValueError(f"model must be explicitly configured (argument or {MODEL_ENV})")
+    model = model.strip()
 
     # 5. Validate timeout_seconds
     if type(timeout_seconds) is not int or isinstance(timeout_seconds, bool) or timeout_seconds <= 0:
@@ -449,7 +453,7 @@ def build_fanout_manifest(
             "checks": t["checks"],
             "depends_on": sorted(t["depends_on"]),
             "lane": lane,
-            "model": REQUIRED_MODEL,
+            "model": model,
             "timeout_seconds": timeout_seconds,
             "max_attempts": DEFAULT_MAX_ATTEMPTS,
         }
@@ -468,7 +472,7 @@ def build_fanout_manifest(
     launch_instructions = [
         f"# Fanout batch launch commands for {requested_lanes} lanes x {workers_per_lane} workers",
         f"# Workspace: {shlex.quote(str(ws))}",
-        f"# Model: {REQUIRED_MODEL}",
+        f"# Model: {model}",
         f"# Target workers: {target_workers}, Ready for live: {ready_for_live}",
         "# Validate manifest with the current Python environment before dispatch.",
         "# Live batch execution requires separate explicit operator authorization:",
@@ -482,7 +486,7 @@ def build_fanout_manifest(
         "max_parallel": effective_max_parallel,
         "max_attempts": DEFAULT_MAX_ATTEMPTS,
         "timeout_seconds": timeout_seconds,
-        "model": REQUIRED_MODEL,
+        "model": model,
         "requested": {
             "lanes": requested_lanes,
             "workers_per_lane": workers_per_lane,
@@ -552,8 +556,10 @@ def validate_manifest(manifest: Any) -> bool:
         raise ValueError(f"manifest live_census_claim must be False, got {manifest_dict['live_census_claim']!r}")
     if manifest_dict["max_attempts"] != DEFAULT_MAX_ATTEMPTS:
         raise ValueError(f"manifest max_attempts must be 3, got {manifest_dict['max_attempts']!r}")
-    if manifest_dict["model"] != REQUIRED_MODEL:
-        raise ValueError(f"manifest model must be exactly {REQUIRED_MODEL!r}, got {manifest_dict['model']!r}")
+    model = manifest_dict["model"]
+    if (not isinstance(model, str) or not model.strip() or "\0" in model
+            or "\n" in model or "\r" in model):
+        raise ValueError("manifest model must be an explicit, safe model identifier")
 
     # Validate workspace
     ws = _validate_workspace_path(manifest_dict["workspace"])
@@ -599,6 +605,9 @@ def validate_manifest(manifest: Any) -> bool:
             raise ValueError(f"Duplicate task id in manifest: {tid!r}")
         all_task_ids.add(tid)
         task_order.append(tid)
+
+        if t.get("model") != model:
+            raise ValueError(f"Task [{idx}] model does not match the manifest model")
 
         _validate_prompt(t.get("prompt"), tid)
         norm_paths = _validate_owned_paths(t.get("owned_paths"), tid)

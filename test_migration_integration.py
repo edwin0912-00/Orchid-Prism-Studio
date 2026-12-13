@@ -38,7 +38,7 @@ class MigrationIntegration(unittest.TestCase):
             job=store.submit('fixture','migration fixture',str(root))
             token=store.claim(job,'fixture-owner')
             attempts=Attempts(store)
-            attempt=attempts.prepare(job,token,'request','hash','antigravity','agy-flash-high')
+            attempt=attempts.prepare(job,token,'request','hash','antigravity','antigravity-configured')
             attempts.acknowledge(attempt['id'],token,'fixture-native-id')
             attempts.observe(attempt['id'],token,'awaiting_review')
             reviewer='separate-reviewer-token-for-fixture-123'

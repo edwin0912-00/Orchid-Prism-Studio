@@ -19,7 +19,7 @@ class RetryHttpTests(unittest.TestCase):
             store=Store(root/'state.sqlite');attempts=Attempts(store)
             job=store.submit('fixture','retry fixture',str(root))
             old_token=store.claim(job,'orchid-service')
-            first=attempts.prepare(job,old_token,'legacy-request','fixture-hash','antigravity','agy-flash-high')
+            first=attempts.prepare(job,old_token,'legacy-request','fixture-hash','antigravity','antigravity-configured')
             attempts.acknowledge(first['id'],old_token,'old-native')
             attempts.observe(first['id'],old_token,'failed')
             version=store.list()[0]['version']
@@ -27,7 +27,7 @@ class RetryHttpTests(unittest.TestCase):
             def runner(argv,**kwargs):
                 calls.append(argv)
                 return subprocess.CompletedProcess(argv,0,json.dumps({'run_id':'new-native','status':'running'}),'')
-            policy={'enabled':True,'monitor_enabled':False,'executable':'/bin/echo','model':'gemini-3.8-flash-high','max_attempts':2,
+            policy={'enabled':True,'monitor_enabled':False,'executable':'/bin/echo','model':'example-antigravity-model','max_attempts':2,
                     'health':{'identity_verified':True,'availability':'available','checked_at':now,
                               'quota':normalize_quota(20,10080,now+3600,now,'fixture')}}
             server=make_server(root,policy,runner);thread=threading.Thread(target=server.serve_forever);thread.start()

@@ -1,4 +1,4 @@
-"""Watchdog restarts stuck work itself (user choice 2026-09-26) within Prism's rules."""
+"""Watchdog recovery stays bounded by the configured project policy."""
 
 import json
 from pathlib import Path
@@ -347,7 +347,7 @@ class RealControllerTests(unittest.TestCase):
                 db.execute("UPDATE jobs SET state='failed',token='worker-token' WHERE id=?", (task_id,))
                 db.execute("INSERT INTO attempts(id,job_id,request_key,request_hash,runtime,route_id,state,owner_token,"
                            "created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                           (str(uuid.uuid4()), task_id, "first", "hash", "codex", "codex-luna", "failed",
+                           (str(uuid.uuid4()), task_id, "first", "hash", "codex", "codex-configured", "failed",
                             "worker-token", time.time(), time.time()))
             outcome = watchdog.tick()
             self.assertEqual(outcome[0]["outcome"], "restarted", outcome)
@@ -358,14 +358,14 @@ class RealControllerTests(unittest.TestCase):
                 texts = [row[0] for row in db.execute(
                     "SELECT text FROM prism_messages WHERE author_display='Watchdog'")]
             self.assertEqual(actions, ["task.retry", "task.start"])
-            self.assertIn("Задачу запущено на codex-luna (1/2)", texts[0])
+            self.assertIn("Задачу запущено на codex-configured (1/2)", texts[0])
 
 
 class ServiceWiringTests(unittest.TestCase):
     def test_service_runs_watchdog_and_goal_manager_in_one_poll_unless_disabled(self):
         from service import make_server
-        route = {"id": "agy", "provider": "antigravity", "runtime": "antigravity", "executable": "/mock/bin/agy-work",
-                 "profile": "profile", "model": "gemini-3.8-flash-high", "effort": "high", "enabled": True,
+        route = {"id": "agy", "provider": "antigravity", "runtime": "antigravity", "executable": "/mock/bin/provider-runtime",
+                 "profile": "profile", "model": "example-antigravity-model", "effort": "high", "enabled": True,
                  "trusted": True, "autostart_allowed": True}
         for policy, active in (({}, True), ({"enabled": False}, False)):
             with tempfile.TemporaryDirectory() as directory:
@@ -397,7 +397,7 @@ class ActivityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             route = {"id": "agy", "provider": "antigravity", "runtime": "antigravity",
-                     "executable": "/mock/bin/agy-work", "profile": "profile", "model": "gemini-3.8-flash-high",
+                     "executable": "/mock/bin/provider-runtime", "profile": "profile", "model": "example-antigravity-model",
                      "effort": "high", "enabled": True, "trusted": True, "autostart_allowed": True}
             dispatcher = Dispatcher(Store(root / "state.sqlite", schema_version=2), root / "state",
                                     {"enabled": True, "routes": [route]}, runner=lambda *a, **k: None)
