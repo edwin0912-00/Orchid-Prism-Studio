@@ -1,0 +1,8 @@
+{
+  "name": "prism",
+  "version": "0.0.1+runtime.20260928.monitor2",
+  "description": "Persistent projects, native agent continuity and verified multi-agent delivery.",
+  "author": {
+    "name": "Orchid + Prism"
+  }
+}

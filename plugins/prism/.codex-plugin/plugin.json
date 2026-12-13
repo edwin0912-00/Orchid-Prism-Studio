@@ -1,0 +1,21 @@
+{
+  "name": "prism",
+  "version": "0.0.1+codex.20260928194150",
+  "description": "Persistent projects, native agent continuity and verified multi-agent delivery.",
+  "author": {
+    "name": "Orchid + Prism"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Prism",
+    "shortDescription": "Projects and native multi-agent orchestration",
+    "longDescription": "Persistent projects, native agent continuity and verified multi-agent delivery.",
+    "developerName": "Orchid + Prism",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": "Continue this project through Prism."
+  }
+}

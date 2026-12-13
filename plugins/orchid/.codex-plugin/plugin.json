@@ -1,0 +1,18 @@
+{
+  "name": "orchid",
+  "version": "0.0.1+codex.20260923233427",
+  "description": "Reusable plugin presentation, actions and host integration for local tools.",
+  "author": {
+    "name": "Orchid + Prism"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Orchid",
+    "shortDescription": "Reusable plugin shell and integration contract",
+    "longDescription": "Reusable plugin presentation, actions and host integration for local tools.",
+    "developerName": "Orchid + Prism",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": "Use Orchid to present this tool."
+  }
+}

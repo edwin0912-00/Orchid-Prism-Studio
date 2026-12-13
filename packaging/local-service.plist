@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.orchid-1.service</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/bin/env</string>
+		<string>@PYTHON_EXECUTABLE@</string>
+		<string>@SERVICE_PATH@</string>
+		<string>--state-dir</string>
+		<string>@STATE_DIR@</string>
+		<string>--policy-file</string>
+		<string>@POLICY_FILE@</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<false/>
+	<key>StandardOutPath</key>
+	<string>@STATE_DIR@/logs/stdout.log</string>
+	<key>StandardErrorPath</key>
+	<string>@STATE_DIR@/logs/stderr.log</string>
+	<key>WorkingDirectory</key>
+	<string>@SOURCE_ROOT@</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>@HOME_DIR@</string>
+	</dict>
+</dict>
+</plist>

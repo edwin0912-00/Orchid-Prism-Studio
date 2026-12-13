@@ -1,0 +1,570 @@
+{
+  "actions": [
+    {
+      "action_id": "project.create",
+      "available": true,
+      "label": "Create project",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "goal": {
+            "maxLength": 65536,
+            "minLength": 1,
+            "title": "Goal",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "workspace": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Folder",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "workspace"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "project.attach",
+      "available": true,
+      "label": "Attach existing project",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "workspace": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Folder",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "workspace"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "project.rename",
+      "available": true,
+      "label": "Rename project",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "project.rebind",
+      "available": true,
+      "label": "Reconnect folder",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "workspace": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Folder",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "task.create",
+      "available": true,
+      "label": "New task",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria": {
+            "items": {
+              "maxLength": 65536,
+              "minLength": 1,
+              "title": "Item",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Acceptance criteria",
+            "type": "array"
+          },
+          "depends_on": {
+            "items": {
+              "maxLength": 65536,
+              "minLength": 1,
+              "title": "Item",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Dependencies",
+            "type": "array"
+          },
+          "description": {
+            "maxLength": 65536,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "maxLength": 65536,
+              "minLength": 1,
+              "title": "Item",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Owned paths",
+            "type": "array"
+          },
+          "stream_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Stream ID",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "task.start",
+      "available": true,
+      "label": "Start task",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "route_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Worker",
+            "type": "string"
+          },
+          "task_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Task ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "route_id"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "attempt.observe",
+      "available": true,
+      "label": "Refresh attempt",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Attempt ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "attempt.cancel",
+      "available": true,
+      "label": "Cancel attempt",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Attempt ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "queue.pause",
+      "available": true,
+      "label": "Set queue state",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paused"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "source.attach",
+      "available": true,
+      "label": "Attach context source",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "document",
+              "conversation",
+              "decision",
+              "result"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Source path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "handoff.prepare",
+      "available": true,
+      "label": "Prepare successor",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "route_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Successor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "route_id"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "handoff.activate",
+      "available": true,
+      "label": "Transfer control",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "handoff_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Handoff ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handoff_id"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "handoff.fail",
+      "available": true,
+      "label": "Discard candidate",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "handoff_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Handoff ID",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handoff_id",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "review.request",
+      "available": true,
+      "label": "Request independent review",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "task_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Task ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "review.decide",
+      "available": true,
+      "label": "Review result",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "accepted",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "fingerprint": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "task_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Task ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "fingerprint",
+          "decision"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "repository.bind",
+      "available": true,
+      "label": "Attach repository",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "workspace": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Repository folder",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "github.sync",
+      "available": true,
+      "label": "Refresh GitHub",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "repository_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Repository ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository_id"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "github.worktree",
+      "available": true,
+      "label": "Prepare worktree",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "repository_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Repository ID",
+            "type": "string"
+          },
+          "task_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Task ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "repository_id"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    },
+    {
+      "action_id": "github.draft",
+      "available": true,
+      "label": "Create draft PR",
+      "mutating": true,
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "repository_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Repository ID",
+            "type": "string"
+          },
+          "task_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Task ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "repository_id"
+        ],
+        "type": "object"
+      },
+      "unavailable_reason": null
+    }
+  ],
+  "display_name": "Prism",
+  "orchid_contract_version": 1,
+  "product_id": "prism",
+  "product_version": "0.0.1",
+  "screens": [
+    {
+      "label": "Project",
+      "screen_id": "project",
+      "slot": "project"
+    },
+    {
+      "label": "Execution",
+      "screen_id": "execution",
+      "slot": "execution"
+    },
+    {
+      "label": "Providers",
+      "screen_id": "providers",
+      "slot": "providers"
+    },
+    {
+      "label": "Worker Map",
+      "screen_id": "workers",
+      "slot": "workers"
+    },
+    {
+      "label": "GitHub",
+      "screen_id": "github",
+      "slot": "github"
+    }
+  ],
+  "theme": "light"
+}

@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prism · монітор проєкту</title>
+  <style>
+    :root { color-scheme:light dark; font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      --bg:#f5f3f0;--surface:#fffdf9;--soft:#efedf2;--ink:#24212b;--muted:#625d6d;
+      --line:#d9d4df;--plum:#654994;--green:#247955;--green-bg:#dff2e8;
+      --blue:#2776aa;--blue-bg:#dfedfa;--amber:#95641b;--amber-bg:#f9edce;
+      --red:#a83d4a;--red-bg:#fae5e7; }
+    :root[data-theme=dark] { color-scheme:dark;--bg:#1c1b22;--surface:#26242e;--soft:#302d39;
+      --ink:#f5f0f8;--muted:#bab2c3;--line:#4b4554;--plum:#c3a4f1;--green:#9bddb9;
+      --green-bg:#244333;--blue:#92c7ef;--blue-bg:#263d50;--amber:#f0c77d;
+      --amber-bg:#443728;--red:#f1a0a9;--red-bg:#4a2b32; }
+    * { box-sizing:border-box; }
+    body { margin:0;padding:12px;background:var(--bg);color:var(--ink); }
+    button,select,input { font:inherit; }
+    button { cursor:pointer; }
+    button:disabled { cursor:default;opacity:.58; }
+    :focus-visible { outline:2px solid var(--plum);outline-offset:2px; }
+    [hidden] { display:none!important; }
+    .shell { max-width:1120px;margin:auto;min-width:0; }
+    .top,.controls,.brand,.tabs,.section-head,.lane-heading { display:flex;align-items:center;gap:9px; }
+    .top,.section-head { justify-content:space-between;flex-wrap:wrap; }
+    .top { margin-bottom:8px; }
+    .brand { min-width:0;flex-wrap:wrap; }
+    .mark { display:grid;place-items:center;width:27px;height:27px;border:1px solid var(--plum);
+      border-radius:7px;color:var(--plum);font-size:17px; }
+    .brand strong { font-size:16px; }
+    .brand span:last-child { color:var(--muted);overflow-wrap:anywhere; }
+    .controls { flex-wrap:wrap; }
+    .controls button,.controls select,.tabs button,.small-button,.group-button {
+      min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;
+      color:var(--ink);background:var(--surface); }
+    .controls select { max-width:min(260px,80vw); }
+    .controls button:disabled { border-style:dashed; }
+    .fresh { margin:0 0 10px;color:var(--muted);font-size:11px; }
+    .fresh[data-state=stale],.fresh[data-state=offline] { color:var(--amber); }
+    .tabs { margin:0 0 11px;padding-bottom:8px;border-bottom:1px solid var(--line);flex-wrap:wrap; }
+    .tabs button { border-color:transparent;background:transparent;font-weight:650; }
+    .tabs button[aria-selected=true] { color:var(--plum);background:var(--soft); }
+    .view { display:grid;gap:11px;min-width:0; }
+    .panel { min-width:0;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface); }
+    .panel h2,.panel h3,.section-head h2 { margin:0;font-size:14px; }
+    .section-head { margin-bottom:9px; }
+    .section-head small,.muted { color:var(--muted); }
+    .summary { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px; }
+    .stat { padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--soft); }
+    .stat strong { display:block;font-size:20px;line-height:1.1; }
+    .stat span { color:var(--muted);font-size:11px; }
+    .attention { padding:10px 12px;border:1px solid var(--amber);border-radius:9px;background:var(--amber-bg); }
+    .attention strong { display:block; }
+    .attention p { margin:3px 0;color:var(--ink);overflow-wrap:anywhere; }
+    .attention small { color:var(--muted); }
+    .attention button { margin-top:7px; }
+    .decision { padding:9px 11px;border-left:3px solid var(--plum);background:var(--soft);
+      border-radius:5px;overflow-wrap:anywhere; }
+    .decision strong { display:block; }
+    .decision span { color:var(--muted);font-size:11px; }
+    .matrix { display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;margin:10px 0; }
+    .matrix button { min-width:0;min-height:24px;padding:0;border:1px solid transparent;
+      border-radius:3px;background:var(--muted); }
+    .matrix button[data-state=running] { background:var(--blue); }
+    .matrix button[data-state=accepted],.matrix button[data-state=integrated] { background:var(--green); }
+    .matrix button[data-state=stale],.matrix button[data-state=blocked],
+    .matrix button[data-state=waiting_on_approval] { background:var(--amber); }
+    .matrix button[data-state=native_done_awaiting_review] { background:var(--plum); }
+    .matrix button[data-state=failed] { background:var(--red); }
+    .matrix button[data-selected=true] { box-shadow:0 0 0 2px var(--plum); }
+    .legend,.group-buttons { display:flex;gap:6px 12px;flex-wrap:wrap; }
+    .legend { color:var(--muted);font-size:11px; }
+    .legend span { white-space:nowrap; }
+    .group-buttons { margin-top:11px; }
+    .group-button { min-height:44px;text-align:left; }
+    .time-rows { display:grid;gap:6px; }
+    .time-row { display:grid;grid-template-columns:minmax(100px,180px) minmax(0,1fr);
+      align-items:center;gap:9px;min-width:0;font-size:11px; }
+    .time-row strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+    .time-track { display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;min-width:0; }
+    .time-track span { display:grid;place-items:center;height:17px;border-radius:3px;
+      background:var(--soft);color:var(--green);font-weight:800; }
+    .time-track span[data-level="1"] { background:var(--blue-bg); }
+    .time-track span[data-level="2"],.time-track span[data-level="3"] { background:var(--blue);color:var(--surface); }
+    .time-axis { display:flex;justify-content:space-between;margin:3px 0 7px;color:var(--muted);font-size:10px; }
+    .agent-time { margin:10px 0;padding:9px;border:1px solid var(--line);border-radius:8px; }
+    .focus { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px; }
+    .focus button,.agent-row { min-width:0;padding:9px;border:1px solid var(--line);border-radius:7px;
+      background:var(--soft);color:var(--ink);text-align:left; }
+    .focus strong,.agent-row strong { display:block;overflow-wrap:anywhere; }
+    .focus small,.agent-row small { display:block;color:var(--muted); }
+    .agent-layout { display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:11px; }
+    .search { width:100%;min-height:38px;padding:7px 9px;border:1px solid var(--line);
+      border-radius:8px;background:var(--surface);color:var(--ink); }
+    .filters { display:flex;gap:5px;flex-wrap:wrap;margin:8px 0; }
+    .filters button { padding:5px 8px;border:1px solid var(--line);border-radius:7px;
+      color:var(--ink);background:var(--surface); }
+    .filters button[aria-pressed=true] { border-color:var(--plum);color:var(--plum); }
+    .agent-list { display:grid;gap:5px; }
+    .agent-row[data-selected=true] { border-color:var(--plum); }
+    .detail-title { font-size:17px!important;overflow-wrap:anywhere; }
+    .detail-line { margin:5px 0;color:var(--muted);overflow-wrap:anywhere; }
+    .evidence { padding:9px;border-left:3px solid var(--plum);background:var(--soft);
+      border-radius:5px;overflow-wrap:anywhere; }
+    .meters { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0; }
+    .meter { padding:8px;border:1px solid var(--line);border-radius:7px; }
+    .meter strong { display:block;overflow-wrap:anywhere; }
+    .meter span { color:var(--muted);font-size:10px; }
+    .events { display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none; }
+    .events li { padding:7px 0;border-top:1px solid var(--line);font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere; }
+    .events time { color:var(--muted);margin-right:8px; }
+    .account-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+    .account { border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0; }
+    .account-title { display:block;font-size:13px; }
+    .account small { color:var(--muted);overflow-wrap:anywhere; }
+    .account-window { display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:11px; }
+    .account-window span:last-child { text-align:right; }
+    .account-window small { display:block; }
+    .notice { margin:10px 0 0;color:var(--muted);font-size:11px;min-height:16px;overflow-wrap:anywhere; }
+    @media(max-width:690px) {
+      body { padding:8px; }.summary,.focus,.account-grid,.agent-layout { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .agent-layout { display:flex;flex-direction:column; }.agent-layout.has-selection #agent-detail { order:-1; }
+      .matrix { gap:2px; }
+      .matrix button { min-height:8px;pointer-events:none; }.group-buttons { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .time-row { grid-template-columns:85px minmax(0,1fr); }
+    }
+    @media(max-width:390px) { .controls { justify-content:flex-start; }.summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .tabs { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px; }
+      .tabs button { min-width:0;padding:6px 4px;font-size:11px; }
+      .account-grid { grid-template-columns:minmax(0,1fr); }.meters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important;transition:none!important; } }
+  </style>
+</head>
+<body>
+  <main class="shell" aria-label="Prism — монітор проєкту">
+    <header class="top">
+      <div class="brand"><span class="mark" aria-hidden="true">◇</span><strong>Prism</strong><span id="project-name">Обери проєкт</span></div>
+      <div class="controls">
+        <select id="projects" aria-label="Проєкт" hidden></select>
+        <button id="online" type="button" disabled title="Тимчасовий онлайн-доступ — наступний блок">Онлайн: вимкнено</button>
+        <button id="open-web" type="button">Відкрити веб ↗</button>
+        <button id="refresh" type="button">Оновити</button>
+      </div>
+    </header>
+    <p id="fresh" class="fresh">Очікуємо дані Prism…</p>
+    <nav class="tabs" aria-label="Види монітора">
+      <button type="button" data-tab="overview" aria-selected="true">Огляд</button>
+      <button type="button" data-tab="agents" aria-selected="false">Агенти й хід</button>
+      <button type="button" data-tab="limits" aria-selected="false">Ліміти й пристрої</button>
+    </nav>
+    <section id="overview" class="view" aria-label="Огляд проєкту">
+      <div id="summary" class="summary"></div>
+      <div id="attention"></div>
+      <div id="decision"></div>
+      <section class="panel"><div class="section-head"><h2>Мапа лейнів</h2><small id="map-count"></small></div>
+        <div id="lane-matrix" class="matrix" role="group" aria-label="Стани точних агентських лейнів"></div>
+        <div class="legend"><span>■ синій — працює</span><span>■ жовтий — блокер</span><span>■ фіолетовий — рев’ю</span><span>■ зелений — прийнято</span><span>■ червоний — помилка</span><span>■ сірий — черга/невідомо</span></div>
+        <div id="group-buttons" class="group-buttons"></div>
+      </section>
+      <section class="panel"><div class="section-head"><h2>Події за останню годину</h2><small>групи · 5-хвилинні відрізки</small></div>
+        <div class="time-axis"><span>60 хв тому</span><span>45 хв</span><span>30 хв</span><span>15 хв</span><span>зараз</span></div>
+        <div id="group-times" class="time-rows"></div></section>
+      <section class="panel"><div class="section-head"><h2>Зараз просуваються або чекають</h2></div>
+        <div id="focus" class="focus"></div></section>
+    </section>
+    <section id="agents" class="view" aria-label="Агенти й хід" hidden>
+      <div class="agent-layout">
+        <section class="panel">
+          <input id="agent-search" class="search" type="search" aria-label="Пошук агента або задачі" placeholder="Знайти агента, задачу або маршрут…">
+          <div class="filters">
+            <button type="button" data-filter="all" aria-pressed="true">Усі</button>
+            <button type="button" data-filter="running" aria-pressed="false">Працюють</button>
+            <button type="button" data-filter="attention" aria-pressed="false">Увага</button>
+            <button type="button" data-filter="accepted" aria-pressed="false">Прийнято</button>
+          </div>
+          <p id="agent-count" class="muted"></p>
+          <div id="agent-list" class="agent-list"></div>
+        </section>
+        <section id="agent-detail" class="panel" aria-label="Точний агент"></section>
+      </div>
+    </section>
+    <section id="limits" class="view" aria-label="Ліміти й пристрої" hidden>
+      <section class="panel"><div class="section-head"><h2>Акаунти, CLI та вікна лімітів</h2><small>маршрут ≠ акаунт</small></div>
+        <div id="accounts" class="account-grid"></div></section>
+      <section class="panel"><h2>Ресурси пристрою</h2><p id="host-load" class="detail-line"></p></section>
+    </section>
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const names = {codex:'Codex',claude:'Claude',antigravity:'Antigravity'};
+    const states = {running:'Працює',accepted:'Прийнято',integrated:'Інтегровано',
+      native_done_awaiting_review:'Очікує рев’ю',stale:'Немає нової активності',
+      waiting_on_approval:'Потрібен дозвіл',blocked:'Заблоковано',failed:'Помилка',
+      queued:'У черзі',unknown:'Стан невідомий',unverified:'Не підтверджено'};
+    const $text = (node,value) => { node.textContent = value == null ? '' : String(value);return node; };
+    function element(tag,cls,text) {
+      const node=document.createElement(tag);if(cls)node.className=cls;
+      if(text!==undefined)$text(node,text);return node;
+    }
+    function namedButton(label,fn,cls) {
+      const node=element('button',cls,label);node.type='button';node.addEventListener('click',fn);return node;
+    }
+    function clock(value) {
+      const number=Number(value);if(!Number.isFinite(number)||number<=0)return 'час невідомий';
+      return new Intl.DateTimeFormat('uk',{hour:'2-digit',minute:'2-digit'}).format(new Date(number*1000));
+    }
+    function dated(value) {
+      const number=Number(value);if(!Number.isFinite(number)||number<=0)return 'час невідомий';
+      return new Intl.DateTimeFormat('uk',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+        .format(new Date(number*1000));
+    }
+    function eventText(value) {
+      return String(value||'').trim().replace(
+        /^Message Type:\s*(?:MESSAGE|FINAL_ANSWER)\s+Task name:\s+\S+\s+Sender:\s+\S+\s+Payload:\s*/, '').trim();
+    }
+    function status(value){return states[value]||value||'Стан невідомий';}
+    function routeStatus(value){return ({ready:'Готовий',stale:'Дані застарілі',
+      auth_required:'Потрібен вхід',adapter_unverified:'Адаптер не перевірено',
+      disabled:'Вимкнено',unavailable:'Недоступний'})[value]||status(value);}
+    function unwrap(value) {
+      if(!value||typeof value!=='object')return null;
+      if(value.structuredContent)return unwrap(value.structuredContent);
+      if(value.runtime?.project_id||value.project_id&&Array.isArray(value.lane_overview))return value;
+      if(Array.isArray(value.content)&&value.content[0]?.text) {
+        try{return unwrap(JSON.parse(value.content[0].text));}catch{return null;}
+      }
+      return value;
+    }
+    const pending=new Map();let nextId=1,connected=false,stopped=false,timer=null,resizeObserver=null;
+    let panel=null,current=null,projects=[],selectedLaneId='',groupFilter='',stateFilter='all';
+    let activeTab='overview',loading=false,pausePending=false,uncertainAction=false,lastSize='';
+    function size() {
+      if(!connected||stopped)return;
+      const width=Math.ceil(document.documentElement.scrollWidth),height=Math.ceil(document.body.scrollHeight);
+      const key=width+':'+height;if(key!==lastSize){lastSize=key;notify('ui/notifications/size-changed',{width,height});}
+    }
+    function send(method,params={}) {
+      if(stopped||!connected&&method!=='ui/initialize')return Promise.reject(new Error('host unavailable'));
+      const id=nextId++;
+      return new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>{pending.delete(id);reject(new Error('host timeout'));},8000);
+        pending.set(id,{resolve,reject,timeout});
+        window.parent.postMessage({jsonrpc:'2.0',id,method,params},'*');
+      });
+    }
+    function notify(method,params={}){window.parent.postMessage({jsonrpc:'2.0',method,params},'*');}
+    function tool(name,args){return send('tools/call',{name,arguments:args});}
+    function note(value){$text($('notice'),value||'');}
+    function uuid() {
+      const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+      bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+      const hex=[...bytes].map(value=>value.toString(16).padStart(2,'0')).join('');
+      return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20);
+    }
+    function tab(name){
+      activeTab=name;
+      for(const button of document.querySelectorAll('[data-tab]'))
+        button.setAttribute('aria-selected',String(button.dataset.tab===name));
+      for(const id of ['overview','agents','limits'])$(id).hidden=id!==name;
+      requestAnimationFrame(size);
+    }
+    function renderHeader(){
+      $text($('project-name'),panel?.project?.name||current?.project_name||'Обери проєкт');
+      const select=$('projects');select.replaceChildren();
+      for(const project of projects){const option=element('option','',project.name);option.value=project.id;select.append(option);}
+      select.value=current?.project_id||'';select.hidden=projects.length<2;
+      const state=current?.connection_state||'unknown';$('fresh').dataset.state=state;
+      $text($('fresh'),(state==='current'?'Синхронізовано':state==='stale'?'Джерело застаріло':
+        state==='offline'?'Поза мережею':'Стан не підтверджено')+
+        ' · спостережено '+clock(current?.observed_at)+' · '+(current?.session_count??0)+' сесій');
+    }
+    function renderSummary(){
+      const counts=current?.lane_counts||{},total=Object.values(counts).reduce((sum,n)=>sum+Number(n||0),0);
+      const attention=(counts.stale||0)+(counts.blocked||0)+(counts.waiting_on_approval||0)+
+        (counts.native_done_awaiting_review||0)+(counts.failed||0);
+      const values=[[total+(current?.hidden_lane_count?'+':''),'під наглядом'],
+        [counts.running||0,'працюють'],[attention,'потребують уваги'],
+        [(counts.accepted||0)+(counts.integrated||0),'прийнято після рев’ю']];
+      $('summary').replaceChildren(...values.map(([number,label])=>{
+        const box=element('div','stat');box.append(element('strong','',number),element('span','',label));return box;
+      }));
+    }
+    function renderAttention(){
+      const root=$('attention');root.replaceChildren();
+      const incident=(panel?.incidents||[]).find(item=>item.state==='rejected'&&
+        (!current?.observed_at||!item.observed_at||current.observed_at-item.observed_at<3600));
+      if(!incident)return;
+      const box=element('div','attention');
+      const reason=incident.reason==='active or unknown Claude session cannot resume'
+        ?'Claude-сесія ще активна або її стан невідомий. Повторну відправку зупинено.'
+        :incident.reason||'Причина не зафіксована';
+      box.append(element('strong','',incident.action==='conversation.send'?'Надсилання зупинено':'Дія відхилена'),
+        element('p','',reason),
+        element('small','','Операція '+String(incident.operation_id||'').slice(0,12)+' · '+
+          clock(incident.observed_at)+' · джерело: '+String(incident.reason||'невідоме')),
+        namedButton('Звірити операцію',async()=>{
+          try{const result=unwrap(await tool('prism_result',{operation_id:incident.operation_id}));
+            note(result?.result?.safe_reason||'Стан операції звірено.');}
+          catch{note('Звірка зараз недоступна; повторної відправки не було.');}
+        },'small-button'));
+      root.append(box);
+    }
+    function renderDecision(){
+      const root=$('decision');root.replaceChildren();
+      const round=panel?.peer_rounds?.[0];if(!round)return;
+      const box=element('div','decision');
+      box.append(element('strong','','Рішення сильних агентів · '+String(round.question||'')),
+        element('span','',String(round.entries?.length||0)+' позиції · '+status(round.state)));
+      root.append(box);
+    }
+    function groupNames(){
+      const groups=new Map();
+      for(const lane of current?.lane_overview||[]){
+        const id=lane.group_id||'main';
+        const group=groups.get(id)||{id,label:lane.group_label||'Основний потік',count:0};
+        group.count++;groups.set(id,group);
+      }
+      return [...groups.values()].slice(0,5);
+    }
+    function renderMap(){
+      const root=$('lane-matrix');
+      const focusedId=activeTab==='overview'&&root.contains(document.activeElement)
+        ?document.activeElement.dataset.laneId:null;
+      root.replaceChildren();
+      const lanes=(current?.lane_overview||[]).slice().sort((a,b)=>
+        String(a.group_id||'main').localeCompare(String(b.group_id||'main'))||
+        Number(b.last_observed_at||0)-Number(a.last_observed_at||0));
+      $text($('map-count'),lanes.length+' точних лейнів'+
+        (current?.hidden_lane_count?' · ще '+current.hidden_lane_count+' поза першою сторінкою':''));
+      lanes.forEach((lane,index)=>{
+        const button=element('button');button.type='button';button.dataset.index=index;
+        button.dataset.laneId=lane.id;
+        button.dataset.state=lane.state||'unknown';button.dataset.selected=String(lane.id===selectedLaneId);
+        button.tabIndex=index===0?0:-1;
+        button.setAttribute('aria-label',(lane.task_title||lane.label||'Агент')+' · '+status(lane.state));
+        button.title=button.getAttribute('aria-label');
+        button.addEventListener('click',()=>selectLane(lane.id));root.append(button);
+      });
+      if(focusedId){
+        const replacement=[...root.children].find(button=>button.dataset.laneId===focusedId);
+        if(replacement){if(root.firstElementChild)root.firstElementChild.tabIndex=-1;
+          replacement.tabIndex=0;replacement.focus({preventScroll:true});}
+      }
+      const picker=$('group-buttons');picker.replaceChildren();
+      for(const group of groupNames()){
+        picker.append(namedButton(group.label+' · '+group.count,()=>{
+          groupFilter=group.id;tab('agents');renderAgents();$('agent-search').focus();},'group-button'));
+      }
+    }
+    function renderTimes(){
+      const root=$('group-times');root.replaceChildren();
+      const groups=current?.group_activity||[];
+      if(!groups.length){root.append(element('p','muted','За останню годину групових подій не спостерігалося.'));return;}
+      const now=Number(current?.observed_at)||Date.now()/1000;
+      const start=Math.floor((now-3600)/300)*300;
+      for(const group of groups){
+        const row=element('div','time-row');row.append(element('strong','',group.label||'Група'));
+        const track=element('div','time-track');
+        const byTime=new Map((group.buckets||[]).map(item=>[Number(item.at),item]));
+        for(let index=0;index<12;index++){
+          const bucket=byTime.get(start+index*300),cell=element('span');
+          cell.dataset.level=String(Math.min(3,Number(bucket?.events||0)));
+          if(bucket?.accepted)cell.textContent='✓';
+          cell.setAttribute('aria-label',clock(start+index*300)+' · '+(bucket?.events||0)+
+            ' подій · '+(bucket?.accepted||0)+' прийнято');
+          track.append(cell);
+        }
+        row.append(track);root.append(row);
+      }
+    }
+    function renderFocus(){
+      const root=$('focus');root.replaceChildren();
+      const lanes=(current?.lane_overview||[]).filter(item=>
+        ['running','stale','blocked','waiting_on_approval','native_done_awaiting_review'].includes(item.state)).slice(0,4);
+      if(!lanes.length){root.append(element('p','muted','Активних або заблокованих точних лейнів не спостерігаємо.'));return;}
+      for(const lane of lanes)root.append(namedButton(
+        (lane.task_title||lane.label||'Агент')+' · '+status(lane.state),()=>selectLane(lane.id)));
+    }
+    function renderAgents(){
+      const all=current?.lane_overview||[];
+      document.querySelector('.agent-layout').classList.toggle('has-selection',Boolean(selectedLaneId));
+      const term=$('agent-search').value.trim().toLowerCase();
+      const matchingState=lane=>stateFilter==='all'||
+        stateFilter==='attention'&&['stale','blocked','waiting_on_approval',
+          'native_done_awaiting_review','failed'].includes(lane.state)||
+        stateFilter==='accepted'&&['accepted','integrated'].includes(lane.state)||
+        lane.state===stateFilter;
+      const matched=all.filter(lane=>(!groupFilter||lane.group_id===groupFilter)&&
+        matchingState(lane)&&
+        (!term||[lane.label,lane.task_title,lane.route_id,lane.runtime].some(value=>
+          String(value||'').toLowerCase().includes(term))));
+      const limit=matchMedia('(max-width:690px)').matches?4:12;
+      $text($('agent-count'),matched.length+' знайдено · показано перші '+Math.min(limit,matched.length)+
+        ' · кожен лейн доступний через пошук');
+      const root=$('agent-list');root.replaceChildren();
+      for(const lane of matched.slice(0,limit)){
+        const button=element('button','agent-row');button.type='button';
+        button.dataset.selected=String(lane.id===selectedLaneId);
+        button.append(element('strong','',lane.task_title||lane.label||'Задачу не пов’язано'),
+          element('small','',(names[lane.runtime]||lane.runtime||'Агент')+' · '+status(lane.state)));
+        button.addEventListener('click',()=>selectLane(lane.id));root.append(button);
+      }
+      renderDetail();
+    }
+    function renderDetail(){
+      const root=$('agent-detail');root.replaceChildren();
+      const brief=(current?.lane_overview||[]).find(item=>item.id===selectedLaneId);
+      if(!brief){root.append(element('p','muted','Вибери точний лейн, щоб побачити задачу й нативний хід.'));return;}
+      const detail=current?.selected_lane?.id===selectedLaneId?current.selected_lane:brief;
+      root.append(element('h2','detail-title',detail.task_title||detail.label||'Задача невідома'),
+        element('p','detail-line',(names[detail.runtime]||detail.runtime||'Агент')+' · '+
+          status(detail.state)+' · '+(detail.route_id||'маршрут не пов’язано')),
+        element('p','detail-line','Сесія '+(detail.session_id||'невідома')+
+          ' · остання дія '+dated(detail.last_observed_at)));
+      root.append(element('p','detail-line',detail.route_reason
+        ?'Чому цей маршрут: '+detail.route_reason
+        :'Причина вибору маршруту не зафіксована.'));
+      if(detail.state_reason)root.append(element('p','evidence',detail.state_reason));
+      const explanation=(detail.events||[]).slice().reverse().find(item=>
+        ['assistant','status'].includes(item.kind)&&item.text);
+      root.append(element('p','evidence',explanation
+        ?'Останнє публічне пояснення · '+eventText(explanation.text):
+        'Пояснення цього кроку не зафіксовано.'));
+      const timeLine=element('div','agent-time');
+      timeLine.append(element('strong','','Спостережені події цього лейна'));
+      const axis=element('div','time-axis');
+      for(const label of ['60 хв тому','45 хв','30 хв','15 хв','зараз'])
+        axis.append(element('span','',label));
+      timeLine.append(axis);
+      const track=element('div','time-track');
+      const start=Math.floor(((Number(current?.observed_at)||Date.now()/1000)-3600)/300)*300;
+      const buckets=new Array(12).fill(0);
+      for(const item of detail.events||[]){
+        const index=Math.floor((Number(item.at)-start)/300);
+        if(Number.isSafeInteger(index)&&index>=0&&index<12)buckets[index]++;
+      }
+      for(const count of buckets){
+        const cell=element('span',count?'':'',count?'•':'');
+        cell.dataset.level=count?'1':'0';
+        cell.setAttribute('aria-label',count+' спостережених подій');
+        track.append(cell);
+      }
+      timeLine.append(track);root.append(timeLine);
+      const meters=element('div','meters');
+      const usage=detail.usage,resource=detail.resources;
+      const values=[
+        [usage?String(usage.input_tokens):'—','вхідні токени сеансу'],
+        [usage?String(usage.output_tokens):'—','вихідні токени сеансу'],
+        [resource?.scope==='exact_process'?String(resource.cpu_percent)+'%':
+          resource?.scope==='shared_process'?'спільний':'—','CPU точного процесу'],
+        [resource?.scope==='exact_process'?Math.round(resource.rss_bytes/1048576)+' МБ':
+          resource?.scope==='shared_process'?'спільна':'—','RAM точного процесу'],
+      ];
+      if(usage&&Number.isSafeInteger(usage.cached_input_tokens))
+        values.push([String(usage.cached_input_tokens),'кешовані вхідні']);
+      if(usage&&Number.isSafeInteger(usage.cache_write_input_tokens))
+        values.push([String(usage.cache_write_input_tokens),'запис у кеш']);
+      for(const [number,label] of values){const box=element('div','meter');
+        box.append(element('strong','',number),element('span','',label));meters.append(box);}
+      root.append(meters);
+      const events=element('ol','events');
+      for(const item of (detail.events||[]).slice(-12)){
+        const row=element('li');const stamp=element('time','',dated(item.at));
+        row.append(stamp,element('span','',(eventText(item.text)||item.kind||'Подія')+' · '+status(item.state)));
+        events.append(row);
+      }
+      root.append(events);
+      if((detail.events||[]).length&&!(detail.events||[]).some(item=>item.kind==='tool'))
+        root.append(element('p','muted','Окремі виклики інструментів цього лейна не доступні в підключеному нативному джерелі.'));
+      const sources=(detail.source_ids||[]).filter(Boolean);
+      root.append(element('small','muted',sources.length?
+        'Джерела: '+sources.join(', '):'Джерело нативного ходу ще не пов’язано.'));
+    }
+    function renderLimits(){
+      const root=$('accounts');root.replaceChildren();
+      const byRoute=new Map((panel?.routes||[]).map(route=>[route.id,route]));
+      const groups=new Map();
+      for(const item of panel?.providers||[]){
+        if(!item?.route_id||!names[item.provider])continue;
+        const key=item.provider+':'+(item.identity_verified&&item.account_pool_id
+          ?'account:'+item.account_pool_id:item.profile_key?'profile:'+item.profile_key:
+          'route:'+item.route_id);
+        const group=groups.get(key)||{provider:item.provider,kind:item.account_pool_id?'акаунт':'профіль',
+          routes:[],windows:new Map(),state:item.state};
+        group.routes.push(byRoute.get(item.route_id)||{id:item.route_id});
+        if(item.state==='ready')group.state='ready';
+        for(const window of item.windows||[]){
+          if(!window||typeof window!=='object')continue;
+          const windowKey=(window.window_id||window.kind||'window')+':'+(window.model_scope||'all');
+          const previous=group.windows.get(windowKey);
+          if(!previous||Number(window.checked_at||0)>Number(previous.checked_at||0))
+            group.windows.set(windowKey,window);
+        }
+        groups.set(key,group);
+      }
+      const order={codex:0,claude:1,antigravity:2};
+      const ordered=[...groups.values()].sort((a,b)=>order[a.provider]-order[b.provider]);
+      const indexes={codex:0,claude:0,antigravity:0};
+      for(const group of ordered){
+        indexes[group.provider]++;
+        const name=names[group.provider]+' · '+group.kind+' '+indexes[group.provider];
+        const card=element('div','account');
+        card.append(element('strong','account-title',name),
+          element('small','',group.routes.map(route=>
+            (route.model||route.id)+' · '+routeStatus(route.state)).join(' / ')),
+          element('p','muted',group.state==='ready'?'Підтверджено':'Дані застаріли або не підтверджені'));
+        const windows=[...group.windows.values()];
+        if(!windows.length)card.append(element('p','muted','Ліміт невідомий · вікон від провайдера немає.'));
+        for(const window of windows){
+          const row=element('div','account-window');
+          const label=({weekly:'Тиждень',five_hour:'5 год',primary:'Основне',
+            model:'Модельний',credits:'Кредити'})[window.kind]||window.window_id||'Вікно';
+          const remaining=typeof window.remaining==='number'&&Number.isFinite(window.remaining)
+            ?window.kind==='credits'
+              ?window.remaining+(Number.isFinite(window.limit)?' із '+window.limit:'')+' кредитів'
+              :window.limit===100||['weekly','five_hour','primary'].includes(window.kind)&&window.limit==null
+                ?window.remaining+'% залишилось'
+                :window.remaining+(Number.isFinite(window.limit)?' із '+window.limit:'')+' залишилось'
+            :'залишок невідомий';
+          row.append(element('span','',label),element('span','',remaining+' · '+
+            (window.reset_at?'скидання '+clock(window.reset_at):'скидання невідоме')));
+          card.append(row,element('small','',(window.source||'Джерело невідоме')+
+            ' · спостережено '+clock(window.checked_at)));
+        }
+        root.append(card);
+      }
+      for(const [provider,target] of Object.entries({codex:2,claude:2,antigravity:1})){
+        for(let index=indexes[provider]+1;index<=target;index++){
+          const card=element('div','account');
+          card.append(element('strong','account-title',names[provider]+
+            (provider==='claude'&&index===2?' B':' · цільовий слот '+index)),
+            element('p','muted','Акаунт/CLI не підтверджено. Ліміт невідомий; слот не додається до ємності.'));
+          root.append(card);
+        }
+      }
+      const host=current?.host_resources;
+      $text($('host-load'),host?.load_1m!=null
+        ?'Навантаження за 1 хв: '+host.load_1m+' на '+(host.logical_cpus||'?')+
+          ' логічних CPU · '+clock(host.observed_at)
+        :'Свіжих даних про ресурси пристрою немає.');
+    }
+    function renderAll(){renderHeader();renderSummary();renderAttention();renderPause();renderDecision();
+      renderMap();renderTimes();renderFocus();renderAgents();renderLimits();requestAnimationFrame(size);}
+    function render(value) {
+      const data=unwrap(value);if(!data)return;
+      if(data.runtime?.project_id){
+        if(current?.project_id&&current.project_id!==data.runtime.project_id)
+          {selectedLaneId='';groupFilter='';$('agent-search').value='';}
+        panel=data;current=data.runtime;projects=Array.isArray(data.projects)?data.projects:projects;
+      }else if(data.project_id&&Array.isArray(data.lane_overview)){
+        if(current?.project_id&&current.project_id!==data.project_id)return;
+        current=data;
+      }else if(Array.isArray(data.projects)){projects=data.projects;}
+      renderAll();
+    }
+    async function runtimeRead(selected=''){
+      if(!current?.project_id||loading||stopped)return;
+      const projectId=current.project_id;loading=true;
+      try{
+        const cursor=current.next_cursor||{message:0,event:0};
+        const args={project_id:projectId,after_message:cursor.message||0,
+          after_event:cursor.event||0};
+        if(selected)args.selected_lane_id=selected;
+        const value=unwrap(await tool('prism_runtime_snapshot',args));
+        if(current?.project_id===projectId&&value?.project_id===projectId)render(value);
+      }catch{ $('fresh').dataset.state='offline';
+        $text($('fresh'),'Оновлення недоступне · показано останнє підтверджене спостереження');}
+      finally{loading=false;}
+    }
+    async function panelRead(projectId){
+      if(stopped||!projectId)return;
+      try{const value=unwrap(await tool('prism_panel',{project_id:projectId}));
+        if(current?.project_id===projectId&&value?.project?.id===projectId)render(value);
+      }catch{note('Дані проєкту не оновилися; показано останнє підтверджене.');}
+    }
+    function selectLane(id){
+      selectedLaneId=id;tab('agents');renderAll();
+      $('agent-detail').tabIndex=-1;$('agent-detail').focus();runtimeRead(id);
+    }
+    async function pauseAutonomy(){
+      if(!panel?.project?.id||!panel.actions?.['autonomy.configure']||uncertainAction)return;
+      if(!pausePending){pausePending=true;renderPause();return;}
+      pausePending=false;uncertainAction=true;renderPause();
+      const policy=panel.project.autonomy||{};
+      const request={request_id:uuid(),ref:{product_id:'prism',object_type:'project',
+        object_id:panel.project.id},action_id:'autonomy.configure',
+        params:{enabled:false,max_tasks_per_wave:policy.max_tasks_per_wave||3,
+          max_waves:policy.max_waves||10,allowed_paths:policy.allowed_paths||[],
+          peer_route_ids:policy.peer_route_ids||[]},expected_revision:panel.revision};
+      try{const result=unwrap(await tool('prism_action',{request}));
+        if(result?.status==='unknown'){note('Результат паузи невідомий · операція '+
+          (result.operation_id||request.request_id)+'. Не повторюй без звірки.');}
+        else if(result?.status==='completed'||result?.status==='accepted'){
+          note('Паузу передано Prism · операція '+(result.operation_id||request.request_id));
+          await panelRead(panel.project.id);
+          if(panel?.project?.autonomy?.enabled===false)uncertainAction=false;
+        }else{uncertainAction=false;renderPause();
+          note('Паузу відхилено. Причину дивись у точному receipt.');}
+      }catch{uncertainAction=true;note('Підтвердження паузи немає. Звір операцію перед повтором.');}
+    }
+    function renderPause(){
+      const existing=$('pause-action');if(existing)existing.remove();
+      const autonomy=panel?.project?.autonomy;
+      if(autonomy?.enabled!==true||!panel.actions?.['autonomy.configure'])return;
+      const button=namedButton(pausePending?'Підтвердити паузу':
+        'Поставити автономію на паузу',pauseAutonomy,'small-button');
+      button.id='pause-action';button.disabled=uncertainAction;
+      $('attention').append(button);
+    }
+    function applyTheme(value){const theme=value?.hostContext?.theme||value?.theme;
+      if(theme==='light'||theme==='dark')document.documentElement.dataset.theme=theme;}
+    window.addEventListener('message',event=>{
+      if(event.source!==window.parent||event.data?.jsonrpc!=='2.0')return;
+      const message=event.data;
+      if(Object.hasOwn(message,'id')&&pending.has(message.id)){
+        const entry=pending.get(message.id);pending.delete(message.id);clearTimeout(entry.timeout);
+        if(message.error)entry.reject(new Error(message.error.message||'host error'));
+        else entry.resolve(message.result);return;
+      }
+      if(message.method==='ui/notifications/tool-result')render(message.params);
+      else if(message.method==='ui/notifications/host-context-changed')applyTheme(message.params);
+      else if(message.method==='ui/resource-teardown'){
+        stopped=true;clearInterval(timer);resizeObserver?.disconnect();
+        for(const entry of pending.values()){clearTimeout(entry.timeout);entry.reject(new Error('teardown'));}
+        pending.clear();
+        if(Object.hasOwn(message,'id'))
+          window.parent.postMessage({jsonrpc:'2.0',id:message.id,result:{}},'*');
+      }
+    });
+    for(const button of document.querySelectorAll('[data-tab]'))
+      button.addEventListener('click',()=>tab(button.dataset.tab));
+    for(const button of document.querySelectorAll('[data-filter]'))
+      button.addEventListener('click',()=>{stateFilter=button.dataset.filter;
+        for(const option of document.querySelectorAll('[data-filter]'))
+          option.setAttribute('aria-pressed',String(option===button));renderAgents();});
+    $('agent-search').addEventListener('input',renderAgents);
+    $('lane-matrix').addEventListener('keydown',event=>{
+      const index=Number(document.activeElement?.dataset.index);
+      if(!Number.isSafeInteger(index))return;
+      const offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-20,ArrowDown:20}[event.key];
+      const target=event.key==='Home'?0:event.key==='End'?$('lane-matrix').children.length-1:
+        offset==null?null:Math.max(0,Math.min($('lane-matrix').children.length-1,index+offset));
+      if(target==null)return;event.preventDefault();
+      $('lane-matrix').children[index].tabIndex=-1;
+      $('lane-matrix').children[target].tabIndex=0;
+      $('lane-matrix').children[target].focus();
+    });
+    $('projects').addEventListener('change',event=>{
+      const id=event.target.value;
+      selectedLaneId='';groupFilter='';stateFilter='all';$('agent-search').value='';
+      panel=null;current={project_id:id,project_name:projects.find(item=>item.id===id)?.name,
+        lane_overview:[],lane_counts:{},group_activity:[],sessions:[],session_count:0};
+      tab('overview');renderAll();panelRead(id);
+    });
+    $('refresh').addEventListener('click',()=>{if(!stopped&&current?.project_id)panelRead(current.project_id);});
+    $('open-web').addEventListener('click',async()=>{
+      if(stopped||!current?.project_id)return;
+      try{const response=unwrap(await tool('prism_open',{project_id:current.project_id}));
+        const url=new URL(response?.url||'');
+        if(!['localhost','127.0.0.1'].includes(url.hostname))throw new Error('unexpected local URL');
+        await send('ui/open-link',{url:url.href});
+      }catch{note('Локальне відкриття недоступне в цьому хості.');}
+    });
+    async function initialize(){
+      try{const reply=await send('ui/initialize',{protocolVersion:'2026-01-26',
+        appInfo:{name:'prism-monitor',version:'0.0.1'},
+        appCapabilities:{availableDisplayModes:['inline']}});
+        connected=true;applyTheme(reply);notify('ui/notifications/initialized');
+        if(typeof ResizeObserver==='function'){
+          resizeObserver=new ResizeObserver(size);resizeObserver.observe(document.querySelector('.shell'));}
+        timer=setInterval(()=>{if(document.visibilityState==='visible'){
+          runtimeRead(selectedLaneId);if(panel&&Date.now()/1000-Number(panel.observed_at||0)>60)
+            panelRead(current?.project_id);}},5000);
+        size();
+      }catch{$('fresh').dataset.state='offline';
+        $text($('fresh'),'Цей хост не відкрив MCP Apps-монітор Prism');}
+    }
+    if(window.openai?.toolOutput)render(window.openai.toolOutput);
+    initialize();
+  })();
+  </script>
+</body>
+</html>

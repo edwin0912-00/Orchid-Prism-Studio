@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prism · стан проєкту</title>
+  <style>
+    :root { color-scheme: light dark; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; background: #f5f2ee; color: #24212a; }
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+    button:focus-visible, select:focus-visible { outline: 2px solid #7255a5; outline-offset: 3px; }
+    .card { max-width: 660px; margin: auto; padding: 20px; border: 1px solid #ded8e1; border-radius: 16px; background: #fffdf9; box-shadow: 0 12px 32px #2f24410c; }
+    .top, .heading, .actions, .task, .provider { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 720; letter-spacing: -.02em; }
+    .mark { display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid currentColor; transform: rotate(45deg); border-radius: 4px; }
+    .mark span { transform: rotate(-45deg); font-size: 12px; }
+    .fresh { color: #665f70; font-size: 12px; text-align: right; }
+    .fresh[data-state="stale"], .fresh[data-state="offline"] { color: #9a6715; }
+    .heading { align-items: end; margin-top: 23px; }
+    .eyebrow { margin: 0 0 3px; color: #665f70; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+    h1 { margin: 0; font-size: clamp(22px, 4vw, 27px); line-height: 1.2; letter-spacing: -.04em; }
+    .goal { max-width: 58ch; margin: 7px 0 0; color: #665f70; }
+    .latest { margin-top: 17px; padding: 12px 14px; border-left: 3px solid #7255a5; border-radius: 6px; background: #f7f4fa; }
+    .latest-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .latest h2 { margin: 0; }
+    .latest-state, .latest-meta { color: #665f70; font-size: 12px; }
+    .latest-state[data-kind="attention"] { color: #9a6715; }
+    .latest-text { max-height: 7em; margin: 7px 0 4px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .latest-meta { margin: 0; }
+    .picker { max-width: 190px; padding: 7px 9px; border: 1px solid #ded8e1; border-radius: 7px; background: transparent; color: inherit; }
+    .stats { display: flex; gap: 22px; margin: 18px 0 0; padding: 15px 0; border-block: 1px solid #ded8e1; }
+    .stat { display: flex; align-items: baseline; gap: 7px; }
+    .stat strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+    .stat span { color: #665f70; font-size: 12px; }
+    .stat.attention strong { color: #9a6715; }
+    h2 { margin: 17px 0 8px; font-size: 13px; }
+    .tasks { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+    .task { min-height: 43px; padding: 8px 0; border-top: 1px solid #e9e4ea; }
+    .task-title { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .task-state { max-width: 56%; overflow: hidden; color: #665f70; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .task-state[data-kind="attention"] { color: #9a6715; }
+    .empty, .more { margin: 10px 0 0; color: #665f70; font-size: 12px; }
+    .providers { margin-top: 15px; padding-top: 12px; border-top: 1px solid #ded8e1; }
+    .providers summary { cursor: pointer; color: #665f70; font-size: 12px; }
+    .providers-list { display: grid; gap: 6px; margin-top: 9px; }
+    .provider { font-size: 12px; }
+    .provider span:last-child { max-width: 65%; color: #665f70; text-align: right; overflow-wrap: anywhere; }
+    .actions { justify-content: flex-start; margin-top: 19px; }
+    button.action { min-height: 38px; padding: 8px 14px; border: 1px solid #ded8e1; border-radius: 8px; background: transparent; color: #24212a; font-weight: 650; }
+    button.primary { border-color: #7255a5; background: #7255a5; color: white; }
+    button.action:hover:not(:disabled) { border-color: #7255a5; }
+    .message { min-height: 18px; margin: 10px 0 0; color: #665f70; font-size: 12px; }
+    @media (max-width: 480px) { .card { padding: 16px; } .heading, .task { align-items: start; flex-direction: column; } .heading { margin-top: 19px; } .task { gap: 2px; } .task-state { max-width: 100%; } .picker { max-width: 100%; width: 100%; } .stats { gap: 15px; flex-wrap: wrap; } }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1e1d22; color: #f4f0f7; }
+      .card { border-color: #45404f; background: #25242b; box-shadow: none; }
+      .fresh, .eyebrow, .goal, .stat span, .task-state, .empty, .more, .providers summary, .provider span:last-child, .message { color: #b7afbf; }
+      .fresh[data-state="stale"], .fresh[data-state="offline"], .stat.attention strong, .task-state[data-kind="attention"] { color: #e7bd6e; }
+      .latest { background: #302c36; }
+      .latest-state, .latest-meta { color: #b7afbf; }
+      .latest-state[data-kind="attention"] { color: #e7bd6e; }
+      .picker, button.action { border-color: #45404f; color: #f4f0f7; }
+      .stats, .providers { border-color: #45404f; }
+      .task { border-color: #393540; }
+      button.primary { color: #1e1d22; background: #c0a4ed; border-color: #c0a4ed; }
+    }
+  </style>
+</head>
+<body>
+  <main class="card" aria-label="Prism — стан проєкту">
+    <div class="top"><div class="brand"><span class="mark" aria-hidden="true"><span>◇</span></span>Prism</div><span id="fresh" class="fresh">Завантаження…</span></div>
+    <div class="heading"><div><p class="eyebrow">ПОТОЧНИЙ ПРОЄКТ</p><h1 id="name">Завантаження…</h1></div><select id="projects" class="picker" aria-label="Вибрати проєкт" hidden></select></div>
+    <p id="goal" class="goal"></p>
+    <section class="latest" aria-labelledby="latest-title"><div class="latest-head"><h2 id="latest-title">Остання відповідь або статус</h2><span id="latest-state" class="latest-state"></span></div><p id="latest-text" class="latest-text">Завантаження…</p><p id="latest-meta" class="latest-meta"></p></section>
+    <div class="stats" aria-label="Стан роботи"><div class="stat"><strong id="running">—</strong><span>у роботі</span></div><div class="stat attention"><strong id="attention">—</strong><span>потребує уваги</span></div><div class="stat"><strong id="total">—</strong><span>завдань загалом</span></div></div>
+    <section aria-labelledby="work-title"><h2 id="work-title">Що відбувається</h2><ul id="tasks" class="tasks"></ul><p id="more" class="more" hidden></p></section>
+    <details class="providers"><summary>Провайдери та тижневий ліміт</summary><div id="providers" class="providers-list"></div></details>
+    <div class="actions"><button id="open" class="action primary" type="button">Відкрити Prism</button><button id="refresh" class="action" type="button">Оновити</button></div>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const byId = (id) => document.getElementById(id);
+      const stateNames = {queued:"Заплановано", planned:"Заплановано", dispatching:"Передача", running:"У роботі", awaiting_review:"Чекає перевірки", needs_reconcile:"Потрібна звірка", blocked:"Заблоковано", failed:"Помилка", accepted:"Прийнято", submitted:"Передано", completed:"Підтверджено", unknown:"Потрібна звірка", rejected:"Відхилено", waiting_on_approval:"Чекає підтвердження", unverified:"Не перевірено", integrated:"Інтегровано"};
+      let current = null;
+      function unwrap(value) {
+        if (value && typeof value.structuredContent === "object") return value.structuredContent;
+        if (value && typeof value.project_count === "number") return value;
+        if (value && Array.isArray(value.content) && value.content[0]?.text) {
+          try { return JSON.parse(value.content[0].text); } catch { return null; }
+        }
+        return null;
+      }
+      function label(node, value) { node.textContent = String(value ?? ""); }
+      function time(value) {
+        const date = new Date(Number(value) * 1000);
+        return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat("uk", {hour:"2-digit", minute:"2-digit"}).format(date) : "час невідомий";
+      }
+      function render(value) {
+        const data = unwrap(value);
+        if (!data) { label(byId("message"), "Стан недоступний. Оновіть картку або відкрийте повну панель."); return; }
+        current = data;
+        label(byId("fresh"), `${data.connection_state === "current" ? "Оновлено" : "Стан " + (data.connection_state || "невідомий")} · ${time(data.observed_at)}`);
+        byId("fresh").dataset.state = data.connection_state || "unknown";
+        const project = data.project;
+        label(byId("name"), project?.name || "Оберіть проєкт");
+        label(byId("goal"), project?.goal || "Виберіть проєкт, щоб побачити його роботу й рішення.");
+        const latest = project && data.latest_message;
+        label(byId("latest-text"), latest?.text || (project ? "У проєкті ще немає повідомлень." : "Оберіть проєкт, щоб побачити останню відповідь або статус."));
+        label(byId("latest-meta"), latest ? `${latest.author || "Prism"} · ${time(latest.created_at)}` : "");
+        const latestState = byId("latest-state");
+        label(latestState, latest ? stateNames[latest.status] || "Стан невідомий" : "");
+        latestState.dataset.kind = latest && ["unknown", "rejected", "waiting_on_approval", "failed", "unverified"].includes(latest.status) ? "attention" : "normal";
+        label(byId("running"), project ? data.running_count : "—");
+        label(byId("attention"), project ? data.attention_count : "—");
+        label(byId("total"), project ? data.task_count : "—");
+        const select = byId("projects");
+        select.replaceChildren();
+        const projects = Array.isArray(data.projects) ? data.projects : [];
+        if (!project) { const placeholder = document.createElement("option"); placeholder.value = ""; placeholder.textContent = "Оберіть проєкт"; placeholder.selected = true; select.append(placeholder); }
+        for (const item of projects) {
+          const option = document.createElement("option"); option.value = item.id; option.textContent = item.name; option.selected = item.id === project?.id; select.append(option);
+        }
+        select.hidden = projects.length === 0 || (projects.length === 1 && Boolean(project));
+        const list = byId("tasks"); list.replaceChildren();
+        const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+        if (!tasks.length) { const row = document.createElement("li"); row.className = "empty"; row.textContent = project ? "Активних завдань тут немає." : "Проєкт ще не вибрано."; list.append(row); }
+        for (const task of tasks) {
+          const row = document.createElement("li"); row.className = "task";
+          const title = document.createElement("span"); title.className = "task-title"; title.textContent = task.title;
+          const status = document.createElement("span"); status.className = "task-state"; status.dataset.kind = ["awaiting_review","needs_reconcile","blocked","failed"].includes(task.state) ? "attention" : "normal";
+          status.textContent = `${stateNames[task.state] || "Стан невідомий"}${task.provider ? " · " + task.provider : ""}${task.model ? " · " + task.model : ""}`;
+          status.title = status.textContent;
+          row.append(title, status); list.append(row);
+        }
+        const more = byId("more"); more.hidden = !project || data.task_count <= tasks.length;
+        if (!more.hidden) more.textContent = `Ще ${data.task_count - tasks.length} завдань у повній панелі`;
+        const providers = byId("providers"); providers.replaceChildren();
+        for (const provider of Array.isArray(data.providers) ? data.providers : []) {
+          const row = document.createElement("div"); row.className = "provider";
+          const name = document.createElement("strong"); name.textContent = provider.provider === "codex" ? "Codex" : provider.provider === "claude" ? "Claude" : "Antigravity";
+          const quota = document.createElement("span"); quota.textContent = provider.remaining_percent == null ? `Ліміт невідомий · ${provider.reason || "немає даних"}` : `${provider.remaining_percent}% залишилось · ${time(provider.checked_at)}`;
+          row.append(name, quota); providers.append(row);
+        }
+        byId("open").disabled = !project;
+        label(byId("message"), "");
+      }
+      async function call(name, args) {
+        if (!window.openai || typeof window.openai.callTool !== "function") throw new Error("Дії в цьому клієнті недоступні");
+        return unwrap(await window.openai.callTool(name, args));
+      }
+      byId("projects").addEventListener("change", async (event) => {
+        if (!event.target.value) return;
+        try { render(await call("prism_panel", {project_id:event.target.value})); }
+        catch { label(byId("message"), "Не вдалося переключити проєкт."); }
+      });
+      byId("refresh").addEventListener("click", async () => {
+        byId("refresh").disabled = true;
+        label(byId("message"), "Оновлюємо стан…");
+        try { render(await call("prism_panel", {project_id:current?.project?.id || null})); }
+        catch { label(byId("message"), "Стан не оновлено. Спробуйте ще раз."); }
+        finally { byId("refresh").disabled = false; }
+      });
+      byId("open").addEventListener("click", async () => {
+        if (!current?.project) return;
+        byId("open").disabled = true;
+        try {
+          if (typeof window.openai?.sendFollowUpMessage === "function") {
+            await window.openai.sendFollowUpMessage({prompt:`Відкрий локальну панель Prism для ${current.project.uri} через prism_open.`});
+            return;
+          }
+          const result = await call("prism_open", {project_id:current.project.id});
+          if (!result || typeof result.url !== "string" || !/^http:\/\/127\.0\.0\.1:\d+\/index\.html\?/.test(result.url)) throw new Error("invalid link");
+          if (typeof window.openai.openExternal === "function") await window.openai.openExternal({href:result.url, redirectUrl:false});
+          else label(byId("message"), "Попросіть агента відкрити Prism через prism_open.");
+        } catch { label(byId("message"), "Не вдалося відкрити панель. Попросіть агента викликати prism_open."); }
+        finally { byId("open").disabled = false; }
+      });
+      window.addEventListener("openai:set_globals", () => render(window.openai?.toolOutput));
+      window.addEventListener("openai:tool_output", (event) => render(event.detail || window.openai?.toolOutput));
+      window.addEventListener("tool-output", (event) => render(event.detail || window.openai?.toolOutput));
+      render(window.openai?.toolOutput);
+    })();
+  </script>
+</body>
+</html>

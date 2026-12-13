@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orchid-1 · сумісність</title>
+  <style>
+    :root { color-scheme: light dark; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; background: #f5f2ee; color: #24212a; }
+    .card { max-width: 630px; margin: auto; padding: 20px; border: 1px solid #ded8e1; border-radius: 16px; background: #fffdf9; }
+    .top, .actions, .provider { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { font-weight: 720; }
+    .tag { color: #665f70; font-size: 12px; }
+    h1 { margin: 22px 0 5px; font-size: 22px; line-height: 1.25; letter-spacing: -.03em; }
+    p { max-width: 54ch; margin: 0; color: #665f70; }
+    .providers { margin-top: 17px; padding-top: 12px; border-top: 1px solid #ded8e1; }
+    h2 { margin: 0 0 7px; font-size: 13px; }
+    .provider { min-height: 29px; font-size: 12px; }
+    .provider span:last-child { color: #665f70; text-align: right; }
+    .actions { justify-content: flex-start; margin-top: 19px; }
+    button { min-height: 38px; padding: 8px 14px; border: 1px solid #ded8e1; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; font: inherit; font-weight: 650; }
+    button.primary { border-color: #7255a5; background: #7255a5; color: white; }
+    button:focus-visible { outline: 2px solid #7255a5; outline-offset: 3px; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .message { min-height: 18px; margin-top: 10px; font-size: 12px; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1e1d22; color: #f4f0f7; }
+      .card { border-color: #45404f; background: #25242b; }
+      .tag, p, .provider span:last-child { color: #b7afbf; }
+      .providers, button { border-color: #45404f; }
+      button.primary { border-color: #c0a4ed; background: #c0a4ed; color: #1e1d22; }
+    }
+  </style>
+</head>
+<body>
+  <main class="card" aria-label="Orchid-1 — сумісність">
+    <div class="top"><span class="brand">Orchid-1</span><span class="tag">Сумісність</span></div>
+    <h1>Керуйте роботою в Prism</h1>
+    <p>Це старе підключення показує лише стан сервісів. Проєкти, агенти, завдання й рішення тепер відкриваються в плагіні Prism.</p>
+    <section class="providers" aria-labelledby="providers-title"><h2 id="providers-title">Підключення</h2><div id="providers"></div></section>
+    <div class="actions"><button id="open" class="primary" type="button">Відкрити Prism</button><button id="refresh" type="button">Оновити стан</button></div>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const providers = document.getElementById("providers");
+      const message = document.getElementById("message");
+      const refresh = document.getElementById("refresh");
+      function unpack(value) {
+        if (value && typeof value.structuredContent === "object") return value.structuredContent;
+        if (value && Array.isArray(value.providers)) return value;
+        if (value && Array.isArray(value.content) && value.content[0]?.text) {
+          try { return JSON.parse(value.content[0].text); } catch { return null; }
+        }
+        return null;
+      }
+      function render(raw) {
+        const data = unpack(raw);
+        providers.replaceChildren();
+        if (!data) { message.textContent = "Стан не отримано. Виберіть Prism у плагінах."; return; }
+        for (const item of Array.isArray(data.providers) ? data.providers.slice(0, 3) : []) {
+          const row = document.createElement("div"); row.className = "provider";
+          const name = document.createElement("strong"); name.textContent = item.provider === "codex" ? "Codex" : item.provider === "claude" ? "Claude" : "Antigravity";
+          const state = document.createElement("span"); state.textContent = item.state === "ready" ? "Доступний" : "Стан або ліміт невідомий";
+          row.append(name, state); providers.append(row);
+        }
+        message.textContent = "";
+      }
+      refresh.addEventListener("click", async () => {
+        refresh.disabled = true; message.textContent = "Оновлюємо…";
+        try {
+          if (typeof window.openai?.callTool !== "function") throw new Error("no host");
+          render(await window.openai.callTool("orchid_panel", {}));
+        } catch { message.textContent = "Не вдалося оновити стан."; }
+        finally { refresh.disabled = false; }
+      });
+      document.getElementById("open").addEventListener("click", async () => {
+        if (typeof window.openai?.sendFollowUpMessage === "function") {
+          try { await window.openai.sendFollowUpMessage({prompt:"Відкрий мої проєкти через плагін Prism і покажи повну локальну панель."}); }
+          catch { message.textContent = "Виберіть Prism у списку плагінів."; }
+        } else message.textContent = "Виберіть Prism у списку плагінів.";
+      });
+      window.addEventListener("openai:set_globals", () => render(window.openai?.toolOutput));
+      window.addEventListener("openai:tool_output", (event) => render(event.detail || window.openai?.toolOutput));
+      window.addEventListener("tool-output", (event) => render(event.detail || window.openai?.toolOutput));
+      render(window.openai?.toolOutput);
+    })();
+  </script>
+</body>
+</html>
