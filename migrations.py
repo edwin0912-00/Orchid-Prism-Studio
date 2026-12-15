@@ -135,7 +135,7 @@ def _validate_constraints(connection, tables):
             if table in HANDOFF_TABLES:
                 actual_sql = connection.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
                 expected_sql = reference.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
-                # ponytail: require our managed DDL; alternate definitions need an explicit migration.
+                # Require our managed DDL; alternate definitions need an explicit migration.
                 if not actual_sql or not expected_sql or actual_sql[0] != expected_sql[0]:
                     raise ValueError(f'incompatible table definition or check constraints: {table}')
                 if connection.execute(f'PRAGMA foreign_key_list("{table}")').fetchall() != reference.execute(f'PRAGMA foreign_key_list("{table}")').fetchall():

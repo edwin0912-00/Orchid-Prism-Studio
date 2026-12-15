@@ -168,7 +168,7 @@ class Watchdog:
                 return None
             self._last_tick = now
             outcomes = []
-            # ponytail: oldest five per tick; add a cursor if sustained backlog starves later findings.
+            # Process the oldest five findings per tick; add a cursor if sustained backlog starves later findings.
             for finding in self.findings(now)[:self.max_findings]:
                 try:
                     outcomes.append(self._handle(finding, now))

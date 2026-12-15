@@ -24,7 +24,7 @@ from prism_state import PrincipalStore
 from native_timeline import NativeTimelineError, parse_record
 
 
-# ponytail: 256 MiB cap covers current native histories; raise only when observed sources approach it.
+# 256 MiB cap covers current native histories; raise only when observed sources approach it.
 MAX_SOURCE_BYTES = 256 * 1024 * 1024
 MAX_PAGE_BYTES = 32 * 1024
 _UUID_RE = re.compile(
@@ -1048,7 +1048,7 @@ class NativeSources:
                     if type(expected_prefix) is not str or not re.fullmatch(r"[0-9a-f]{64}", expected_prefix):
                         return result("unknown", source_identity={"device": before.st_dev,
                                       "inode": before.st_ino}, reason="cursor_prefix_unverified")
-                    # ponytail: rehash the committed prefix per poll; persist chunk hashes if large histories make this slow.
+                    # Rehash the committed prefix per poll; persist chunk hashes if large histories make this slow.
                     digest = _hash_prefix(stream, offset)
                     if digest.hexdigest() != expected_prefix:
                         return result("stale", source_identity={"device": before.st_dev,

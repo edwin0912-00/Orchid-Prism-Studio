@@ -2529,7 +2529,7 @@ class PrismController:
                     "AND owner_generation=? AND state IN ('collecting','revealed') "
                     "ORDER BY created_at,id LIMIT 1",
                     (project_id, project['generation'])).fetchone()
-                # ponytail: newest 20 reviewed tasks per project; page the queue if a live backlog exceeds this ceiling.
+                # Newest 20 reviewed tasks per project; page the queue if a live backlog exceeds this ceiling.
                 candidates = [] if active else db.execute('''SELECT r.job_id,r.fingerprint,t.title,j.request_key
                     FROM reviews r JOIN prism_tasks t ON t.job_id=r.job_id
                     JOIN jobs j ON j.id=t.job_id

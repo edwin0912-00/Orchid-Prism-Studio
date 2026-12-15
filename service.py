@@ -109,7 +109,7 @@ class PrismAPI:
                                    {route['id'] for route in self.policy.get('routes', [])})
         self.dispatcher = dispatcher
         self._lock = threading.RLock()
-        # ponytail: serialize launch admission through native acknowledgement;
+        # Serialize launch admission through native acknowledgement;
         # use per-pool locks if launch throughput becomes a bottleneck.
         self._launch_lock = threading.Lock()
         self._operator = None
@@ -236,7 +236,7 @@ class PrismAPI:
             if not self._closed and provider not in self._probing and (
                     record is None or stale):
                 self._probing.add(provider)
-                # ponytail: at most one read-only probe per known provider, no task scheduler.
+                # At most one read-only probe per known provider, no task scheduler.
                 threading.Thread(target=self._refresh_health, args=(provider,), daemon=True,
                                  name='prism-health-' + provider).start()
             if record is None:

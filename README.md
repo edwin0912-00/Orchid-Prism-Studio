@@ -1,6 +1,10 @@
 # Orchid + Prism
 
-Orchid defines a versioned presentation and action contract for agent-hosted interfaces. Prism applies it to persistent project conversations, native agent-session tracking, bounded tasks, review, and delivery workflows.
+Orchid-Prism is a local runtime for agent-hosted interfaces. Orchid defines a versioned presentation and action contract (`orchid_contract.py`). Prism applies it to persistent project conversations, native agent-session tracking, bounded tasks, review, and delivery workflows, across 5 screens and 41 typed actions (`prism_contract.py`).
+
+This repository holds the whole package, not only the contract: a Unix-socket service (`service.py`), an MCP server (`orchid_mcp.py`), a local web interface and monitor (`ui/`), a foreground CLI (`prism_cli.py`), runtime adapters for Codex, Claude Code, and Antigravity (`adapters/`), SQLite migrations (`migrations/`), macOS staging scripts (`packaging/`), and host plugin manifests (`plugins/orchid/`, `plugins/prism/`). The Python suite has 966 tests in 89 files; see [Checks](#checks).
+
+[Prism for BB](https://github.com/edwin0912-00/prism-bb) is a separate companion repository. The plugin manifests and skills bundled here are distinct from it.
 
 [Prism for BB](https://github.com/edwin0912-00/prism-bb) · [Local setup](#run-locally) · [Tests](#checks)
 
@@ -8,13 +12,15 @@ Orchid defines a versioned presentation and action contract for agent-hosted int
 
 ![Prism monitor with a synthetic 200-lane sample](assets/runtime.png)
 
-*Sample monitor view. The 200 lanes and counts are synthetic; this image is not a live account or workspace.*
+*Sample monitor view captured in the Ukrainian interface locale. The 200 lanes and counts are synthetic; this image is not a live account or workspace.*
 
 ![Orchid and Prism contract map with synthetic validation cases](assets/contract-map.png)
 
 *Contract overview generated from the product modules; validation examples use synthetic data.*
 
 ![Orchid and Prism contract CLI example](assets/contract-cli-demo.gif)
+
+*36-frame terminal animation from the Orchid-Prism studio project (`captured output · synthetic fixture` for `unittest` and fail-closed contract checks; capture script not included in this repository).*
 
 ## Use cases
 
@@ -62,7 +68,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -q
 
 The suite uses synthetic fixtures and local temporary directories. Browser-driven checks requiring Playwright and checks against real native providers are not part of this package's default offline suite.
 
-The current Python discovery run executed 966 tests with six skips. The optional quota bridge integration suite is skipped unless `PRISM_CODEX_QUOTA_TEST_MODULE` points to its module file. Two Node tests can be run with `node --test test_gateway_client_timeline.mjs test_ui_event_refresh.mjs`.
+The current Python discovery run across 89 `test_*.py` files executed 966 tests with 6 skips. The optional quota bridge integration suite is skipped unless `PRISM_CODEX_QUOTA_TEST_MODULE` points to its module file. Two Node tests can be run with `node --test test_gateway_client_timeline.mjs test_ui_event_refresh.mjs`.
 
 ## Credits and scope
 

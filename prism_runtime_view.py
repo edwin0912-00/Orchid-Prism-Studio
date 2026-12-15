@@ -83,7 +83,7 @@ def _lanes(db, project_id, source_ids, session_id, turn_index, include_unbound):
     scope = f''' AND {source_sql} AND native_session_id=? AND visibility='public' '''
     params = (project_id, *source_params, session_id)
     recent = db.execute(fields + scope + 'ORDER BY cursor DESC LIMIT 240', params).fetchall()
-    # ponytail: 1024 recent worker records cover the first release; use a per-session
+    # 1024 recent worker records cover the first release; use a per-session
     # latest-worker index if a measured project outgrows this polling window.
     workers = db.execute(fields + scope + "AND author_kind='worker' ORDER BY cursor DESC LIMIT 1024",
                          params).fetchall()
@@ -447,7 +447,7 @@ def runtime_snapshot(db, project_id, after_message=0, after_event=0, *,
         db, project_id, attempt_rows, selected_lane_id)
     group_activity = _group_activity(db, project_id, time.time())
     cards = []
-    # ponytail: the current session census is capped at 256; page by a stable snapshot offset until a larger census needs a cursor.
+    # The current session census is capped at 256; page by a stable snapshot offset until a larger census needs a cursor.
     for key in ordered_sessions[session_offset:session_offset + 12]:
         card = sessions[key]
         session_id = card['session_id']
